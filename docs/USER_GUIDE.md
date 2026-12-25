@@ -22,6 +22,8 @@ Bilinmeyen kutu boş bırakılır; program değer uydurmaz ve eksikleri listeler
 | Mesnet tepkileri | Temele aktarılan kuvvetler |
 | Deprem modları | Periyotlar ve kütle katılımları |
 
+**Şekil değiştirme:** Listeden bir yük durumu seçilir. **Büyütme** kutusu şeklin kaç kat büyütüldüğünü gösterir; değer elle yazılabilir. **Otomatik** uygun değeri seçer, **Gerçek (1 kat)** hareketi büyütmeden çizer. Fare bir çubuğun üstüne getirilince o noktanın hareketi mm olarak yazılır. Büyütme yalnız çizimi etkiler, mm değerleri her zaman gerçektir.
+
 **Doluluk** 1,00'i aşarsa çubuk, girilen yükler ve yapılan kabullerle yetersizdir.
 
 | Renk | Doluluk |

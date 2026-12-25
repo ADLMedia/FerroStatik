@@ -5,7 +5,7 @@ import numpy as np
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QGroupBox, QHBoxLayout, QLabel, QLineEdit,
-                               QListWidget, QPushButton, QScrollArea, QSlider, QTableWidget, QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget)
+                               QListWidget, QPushButton, QScrollArea, QSlider, QSpinBox, QTableWidget, QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget)
 
 from .. import analiz as an
 from ..codes import tr
@@ -269,7 +269,7 @@ def _tablo(basliklar):
 
 
 class SonucPaneli(QWidget):
-    gorunum = Signal(object, float, bool)                    # (tur, anahtar) | None, buyutme, yuk goster
+    gorunum = Signal(object, float, bool)                    # (tur, anahtar) | None, kac kat (0: otomatik), yuk goster
     sec = Signal(str)
 
     def __init__(self):
@@ -284,13 +284,26 @@ class SonucPaneli(QWidget):
         h.addWidget(self.durum)
         h.addWidget(QLabel("Büyütme"))
         self.olcek = QSlider(Qt.Orientation.Horizontal)
-        self.olcek.setRange(0, 100)
-        self.olcek.setValue(50)
+        self.olcek.setRange(0, 300)                          # logaritmik: 1 ... 1000 kat
         self.olcek.setMaximumWidth(180)
-        self.olcek.valueChanged.connect(self._ver)
+        self.olcek.valueChanged.connect(lambda v: self._elle(_yuvarla(10 ** (v / 100))))
         h.addWidget(self.olcek)
-        self.kat = QLabel()
+        self.kat = QSpinBox()
+        self.kat.setRange(1, 1000)
+        self.kat.setSuffix(" kat")
+        self.kat.setKeyboardTracking(False)
+        self.kat.setToolTip("Şeklin kaç kat büyütülerek çizildiği. 1 kat = gerçek hareket.")
+        self.kat.valueChanged.connect(self._elle)
         h.addWidget(self.kat)
+        self.oto = QPushButton("Otomatik")
+        self.oto.setToolTip("Modelin boyuna uygun büyütmeyi program seçer")
+        self.oto.clicked.connect(lambda: self._elle(0))
+        h.addWidget(self.oto)
+        self.gercek = QPushButton("Gerçek (1 kat)")
+        self.gercek.clicked.connect(lambda: self._elle(1))
+        h.addWidget(self.gercek)
+        self._kat = 0                                        # 0: otomatik
+        self.kat_yaz(None)
         h.addStretch()
         y.addLayout(h)
         self.sekme = QTabWidget()
@@ -324,8 +337,26 @@ class SonucPaneli(QWidget):
         if metin:
             self.ozet.setText(metin)
 
+    def _elle(self, kat):
+        if kat != self._kat or not kat:
+            self._kat = int(kat)
+            self._ver()
+
+    def kat_yaz(self, kat):
+        """Cizilen buyutmeyi kutuya ve cubuga yazar; None: sekil kapali."""
+        for w in (self.olcek, self.kat, self.oto, self.gercek):
+            w.setEnabled(kat is not None)
+            w.blockSignals(True)
+        if kat:
+            self.kat.setValue(int(kat))
+            if _yuvarla(10 ** (self.olcek.value() / 100)) != int(kat):
+                self.olcek.setValue(round(100 * float(np.log10(kat))))
+        self.olcek.setToolTip("" if kat is not None else "Önce soldan bir şekil değiştirme durumu seçin")
+        for w in (self.olcek, self.kat, self.oto, self.gercek):
+            w.blockSignals(False)
+
     def _ver(self, *_):
-        self.gorunum.emit(self.durum.currentData(), self.olcek.value() / 50, True)
+        self.gorunum.emit(self.durum.currentData(), float(self._kat), True)
 
     def kur(self, s, proje):
         M = proje.model
@@ -512,8 +543,17 @@ def _ok(P, uc, yon, boy):
     P += [bas, uc, uc, uc - yon * boy * .25 + yan * boy * .1, uc, uc - yon * boy * .25 - yan * boy * .1]
 
 
-def sekil_cizgi(s, tur, anahtar, buyutme, yaricap):
-    """Sekil degistirmis model: (P, renk, en buyuk mm, kat)."""
+def _yuvarla(v):
+    """Okunur buyutme degeri: 1, 1.5, 2, 3, 5, 7, 10, 15 ... (en az 1)."""
+    if v <= 1:
+        return 1
+    u = 10 ** int(np.floor(np.log10(v)))
+    return max(1, int(round(min((1, 1.5, 2, 3, 5, 7, 10), key=lambda q: abs(np.log(q * u / v))) * u)))
+
+
+def sekil_cizgi(s, tur, anahtar, kat, yaricap):
+    """Sekil degistirmis model: (P, renk, en buyuk mm, kat, noktalarin mm degeri). kat 0: otomatik.
+    Titresim modunun gercek mm'si yoktur; 20 kat uygun gorunecek sekilde olceklenir."""
     C, w = s.C, None
     if tur == "durum":
         u, w = s.durum_u[anahtar], s.Y.W.get(anahtar)
@@ -525,11 +565,14 @@ def sekil_cizgi(s, tur, anahtar, buyutme, yaricap):
     d = an.sekil(s, u, w) if tur != "deprem" else an.sekil(s, u)
     b = np.linalg.norm(d, axis=2)
     en = float(b.max()) or 1.0
-    kat = yaricap * 0.04 / en * buyutme
+    if tur not in ("durum", "birlesim"):
+        d = d * (yaricap * 0.002 / en)
+        b, en = b * (yaricap * 0.002 / en), yaricap * 0.002
+    kat = int(kat) or min(_yuvarla(yaricap * 0.04 / en), 1000)
     x = np.linspace(0, 1, d.shape[1])[None, :, None]
     i, j = np.array([e[0] for e in C.el]), np.array([e[1] for e in C.el])
     P = C.X[i][:, None] * (1 - x) + C.X[j][:, None] * x + d * kat
     o = b / en
     R = np.stack([np.interp(o, (0, .33, .66, 1), q) for q in ((.16, .10, .95, .86), (.42, .66, .68, .13), (.86, .35, .10, .13))] + [np.ones_like(o)], -1)
     ic = lambda a: np.stack([a[:, :-1], a[:, 1:]], 2).reshape(-1, a.shape[-1])
-    return ic(P).astype(np.float32), ic(R).astype(np.float32), en, kat
+    return ic(P).astype(np.float32), ic(R).astype(np.float32), en, kat, ic(b[:, :, None])[:, 0]

@@ -96,6 +96,9 @@ class Pencere(QMainWindow):
             t.addAction(ad, lambda y=y, p=p: self.sahne.bak(y, p))
         t.addAction("Sığdır", self.sahne.sigdir)
         t.addSeparator()
+        self.a_grid = t.addAction("Zemin gridi", self._grid)
+        self.a_grid.setCheckable(True)
+        self.a_grid.setChecked(True)
         self.a_zor = t.addAction("Zorlanma renkleri", self.zorlanma)
         self.a_zor.setCheckable(True)
         self.a_zor.setEnabled(False)
@@ -446,6 +449,10 @@ class Pencere(QMainWindow):
         self._oranlar = {i: x.oran for i, x in T.items()}
         self.zorlanma()
 
+    def _grid(self):
+        self.sahne.grid = self.a_grid.isChecked()
+        self.sahne.update()
+
     def zorlanma(self):
         self.sahne.oran = self._oranlar if self.a_zor.isChecked() and self.a_zor.isEnabled() else None
         self.sahne.tazele()
@@ -549,17 +556,20 @@ class Pencere(QMainWindow):
                 self.sonuclar.sekme.setCurrentWidget(self.sonuclar.kesit)
             else:
                 self.sonuclar.durum.setCurrentIndex(1)
-                self.sekil_goster(self.sonuclar.durum.currentData(), 1.0)
+                self.sekil_goster(self.sonuclar.durum.currentData())
         self.calis(is_, bitti, "Analiz yapılıyor…")
 
-    def sekil_goster(self, v, buyutme=1.0, _=True):
+    def sekil_goster(self, v, kat=0, _=True):
         if v is None or self.sonuc is None:
             self.sahne.katman(None, None, [])
-            self.sonuclar.kat.setText("")
+            self.sonuclar.kat_yaz(None)
             return
-        P, K, en, kat = sekil_cizgi(self.sonuc, *v, buyutme, self.sahne.yaricap)
-        self.sonuclar.kat.setText(f"{kat:.0f} kat")
-        self.sahne.katman(None, (P, K), [self.sonuclar.durum.currentText(), f"En büyük hareket: {yaz(en, 1)} mm (kırmızı)", f"Çizim {kat:.0f} kat büyütülmüş"])
+        P, K, en, kat, mm = sekil_cizgi(self.sonuc, *v, kat, self.sahne.yaricap)
+        self.sonuclar.kat_yaz(kat)
+        gercek = v[0] in ("durum", "birlesim")
+        self.sahne.katman(None, (P, K), [self.sonuclar.durum.currentText()] + (
+            [f"En büyük hareket: {yaz(en, 1)} mm", "Şekil gerçek ölçekte çizildi" if kat == 1 else f"Şekil {kat} kat büyütülerek çizildi", "Fareyi çubuğun üstüne getirin: o noktanın hareketi"]
+            if gercek else ["Titreşim şekli: yalnız biçimi gösterir, mm değeri yoktur"]), (P, mm) if gercek else None)
         self._gor("hesap")
 
     def sonuc_git(self, i):

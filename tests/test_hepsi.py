@@ -225,6 +225,10 @@ class Diger(unittest.TestCase):
         q = X[np.array(t)]
         self.assertAlmostEqual(np.linalg.norm(np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0]), axis=1).sum() / 2, 9200, places=6)
 
+    def test_buyutme_okunur_deger(self):
+        from ferrostatik.ui.hesap import _yuvarla
+        self.assertEqual([_yuvarla(v) for v in (0.3, 1, 2.2, 48, 95, 1000)], [1, 1, 2, 50, 100, 1000])
+
     def test_kopru_modele_yazmaz(self):
         s = (KOK / "bridge/StatikBridge.cs").read_text(encoding="utf-8")
         s = re.sub(r"//.*", "", s)

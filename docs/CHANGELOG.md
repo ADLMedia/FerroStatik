@@ -7,9 +7,13 @@ Bu dosya **FerroStatik** projesindeki önemli değişiklikleri [Keep a Changelog
 ### Eklenenler (Added)
 - **Guse (haunch):** Kiriş ve makas uçlarındaki guseler Tekla modelinden bulunur; rijitliğe ve eğilme dayanımına katılır.
 - Betonlu döşeme altında sınırı aşan kirişlerde kompozit çalışmanın sayılmadığı yazılır.
+- **Büyütme değeri:** Şekil değiştirmenin kaç kat büyütüldüğü görünür ve elle yazılabilir. “Otomatik” ve “Gerçek (1 kat)” düğmeleri eklendi.
+- **Hareket ölçüsü:** mm renk ölçeği, en çok hareket eden noktanın etiketi ve farenin altındaki noktanın hareketi.
+- **Yön bilgisi:** Zemin gridi (açılıp kapanır), sağ altta X, Y, Z eksen göstergesi ve gökyüzü geçişli arka plan.
 
 ### Düzeltmeler (Fixed)
 - Guseli kiriş ve makaslar ile bağlandıkları kolonlarda doluluk oranı olduğundan yüksek çıkıyordu.
+- Titreşim modlarında gerçek karşılığı olmayan mm değeri artık yazılmaz.
 
 ## [0.3.0] - 2026-12-25
 

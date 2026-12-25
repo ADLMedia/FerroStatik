@@ -4,11 +4,11 @@ from __future__ import annotations
 import math
 
 import numpy as np
-from PySide6.QtCore import QPointF, Qt, Signal
-from PySide6.QtGui import QColor, QMatrix4x4, QPainter, QSurfaceFormat, QVector3D, QVector4D
+from PySide6.QtCore import QPointF, QRectF, Qt, Signal
+from PySide6.QtGui import QColor, QFont, QLinearGradient, QMatrix4x4, QPainter, QPen, QSurfaceFormat, QVector3D, QVector4D
 from PySide6.QtOpenGL import QOpenGLBuffer, QOpenGLShader, QOpenGLShaderProgram, QOpenGLVertexArrayObject
 from PySide6.QtOpenGLWidgets import QOpenGLWidget
-from PySide6.QtWidgets import QWidget
+from PySide6.QtWidgets import QToolTip, QWidget
 
 RENK = {"kolon": (0.27, 0.51, 0.89), "dikme": (0.45, 0.62, 0.86), "kiris": (0.20, 0.66, 0.45), "makas": (0.91, 0.55, 0.20), "asik": (0.72, 0.60, 0.36),
         "kusak": (0.60, 0.72, 0.42), "capraz": (0.72, 0.38, 0.79), "boru": (0.52, 0.56, 0.75), "levha": (0.62, 0.64, 0.68)}
@@ -21,7 +21,10 @@ FS = """#version 330 core
 in vec3 vn; in vec4 vc; out vec4 o; uniform vec3 isik; uniform float golge; uniform float saydam;
 void main(){ if(vc.a<0.01) discard; float s = golge>0.5 ? 0.45+0.55*abs(dot(normalize(vn),isik)) : 1.0; o=vec4(vc.rgb*s, vc.a*saydam); }"""
 ORAN = ((0.80, (0.24, 0.66, 0.36), "0,80 altı"), (0.95, (0.93, 0.79, 0.15), "0,80 – 0,95"), (1.0 + 1e-9, (0.95, 0.52, 0.13), "0,95 – 1,00"), (1e99, (0.86, 0.16, 0.16), "1,00 üstü: kurtarmıyor"))
+EKSEN = (("X", QColor(214, 48, 49)), ("Y", QColor(39, 150, 70)), ("Z", QColor(40, 90, 215)))
+GOK, YER = (0.80, 0.86, 0.93), (0.97, 0.975, 0.98)           # arka plan: ust, alt
 BAKILMADI = (0.74, 0.76, 0.80)
+SEKIL_RENK = ((0.0, (.16, .42, .86)), (.33, (.10, .66, .35)), (.66, (.95, .68, .10)), (1.0, (.86, .13, .13)))   # hareket: az -> cok
 GL_TRI, GL_LINES, GL_POINTS = 4, 1, 0
 
 
@@ -95,6 +98,9 @@ class Sahne(QOpenGLWidget):
         self._son = self._bas = None
         self._etiket = []
         self.yuk = self.sekil = None  # (P, renk) cizgileri: yuk oklari, sekil degistirmis model
+        self.olcum = None             # (P, mm): fareyle okunan hareket
+        self.grid, self.grid_m = True, 0
+        self.setMouseTracking(True)
         self.oran = None              # {cubuk: oran | None}: zorlanma renkleri
         self.yazi = []                # sol ustteki aciklama satirlari
         self.ust = _Ust(self)
@@ -123,8 +129,8 @@ class Sahne(QOpenGLWidget):
         self._yeni = True
         self.update()
 
-    def katman(self, yuk, sekil, yazi):
-        self.yuk, self.sekil, self.yazi = yuk, sekil, yazi
+    def katman(self, yuk, sekil, yazi, olcum=None):
+        self.yuk, self.sekil, self.yazi, self.olcum = yuk, sekil, yazi, olcum
         self.tazele()
 
     def boya(self):
@@ -172,7 +178,9 @@ class Sahne(QOpenGLWidget):
         self.prog.addShaderFromSourceCode(QOpenGLShader.ShaderTypeBit.Fragment, FS)
         if not self.prog.link():
             raise RuntimeError(self.prog.log())
-        self.kati_d, self.cizgi_d, self.yuk_d, self.sekil_d = (_Demet() for _ in range(4))
+        self.kati_d, self.cizgi_d, self.yuk_d, self.sekil_d, self.grid_d, self.arka_d = (_Demet() for _ in range(6))
+        K = np.array([[-1, -1, 0], [1, -1, 0], [1, 1, 0], [-1, -1, 0], [1, 1, 0], [-1, 1, 0]], np.float32)
+        self.arka_d.yukle(self.prog, K, np.zeros_like(K), np.array([(*(GOK if y > 0 else YER), 1.0) for _, y, _ in K], np.float32))
         self._yeni = True
 
     def renk(self, i, tur):
@@ -213,6 +221,25 @@ class Sahne(QOpenGLWidget):
             self._etiket.append((X[n], "A" if t == "ankastre" else "M"))
         return np.array(P, np.float32).reshape(-1, 3), np.array(C, np.float32).reshape(-1, 4)
 
+    def _zemin(self):
+        """Zemin gridi: mesnet kotunda, model buyuklugune gore 1, 2, 5, 10 m aralikli; her 5 cizgide bir koyu."""
+        M = self.proje.model
+        z = min((M.dugumler[n][2] for n in M.mesnetler), default=float(self.V[:, 2].min()) if len(self.V) else 0.0)
+        a, b = (self.V.min(0), self.V.max(0)) if len(self.V) else (np.zeros(3), np.ones(3) * 1e4)
+        ad = next((q for q in (500, 1000, 2000, 5000, 10000, 20000) if max(b[0] - a[0], b[1] - a[1]) / q <= 45), 50000)
+        pay = max(3 * ad, 0.12 * max(b[0] - a[0], b[1] - a[1]))
+        i0, i1 = (np.floor((a[:2] - pay) / ad).astype(int), np.ceil((b[:2] + pay) / ad).astype(int))
+        P, C = [], []
+        for k in (0, 1):
+            for i in range(i0[k], i1[k] + 1):
+                p, q = [0, 0, z], [0, 0, z]
+                p[k] = q[k] = i * ad
+                p[1 - k], q[1 - k] = i0[1 - k] * ad, i1[1 - k] * ad
+                P += [p, q]
+                C += [(0.42, 0.48, 0.56, 0.55 if i % 5 == 0 else 0.22)] * 2
+        self.grid_m = ad / 1000
+        return np.array(P, np.float32), np.array(C, np.float32)
+
     def matris(self):
         m, p = QMatrix4x4(), QMatrix4x4()
         y, q = math.radians(self.yaw), math.radians(self.pitch)
@@ -237,17 +264,28 @@ class Sahne(QOpenGLWidget):
                 self.kati_d.yukle(self.prog, self.V, self.Nn, self._renkler())
                 L, C = self._cizgiler()
                 self.cizgi_d.yukle(self.prog, L, np.zeros_like(L), C)
+                L, C = self._zemin()
+                self.grid_d.yukle(self.prog, L, np.zeros_like(L), C)
                 for dm, v in ((self.yuk_d, self.yuk), (self.sekil_d, self.sekil)):
                     v = v or (np.zeros((0, 3), np.float32), np.zeros((0, 4), np.float32))
                     dm.yukle(self.prog, v[0], np.zeros_like(v[0]), v[1])
             else:
                 self.kati_d.yukle(self.prog, self.V, self.Nn, self._renkler())
             self._yeni = self._renk = False
-        gl.glEnable(0x0B71)
         gl.glEnable(0x0BE2)
         gl.glBlendFunc(0x0302, 0x0303)
         self.prog.bind()
+        gl.glDisable(0x0B71)
+        self.prog.setUniformValue("mvp", QMatrix4x4())
+        self.prog.setUniformValue1f("golge", 0.0)
+        self.prog.setUniformValue1f("saydam", 1.0)
+        self.arka_d.ciz(gl, GL_TRI)
+        gl.glEnable(0x0B71)
         self.prog.setUniformValue("mvp", self.mvp)
+        if self.grid:
+            gl.glDepthMask(False)
+            self.grid_d.ciz(gl, GL_LINES)
+            gl.glDepthMask(True)
         i = self.yon + np.array([0.25, -0.15, 0.5])
         i /= np.linalg.norm(i)
         self.prog.setUniformValue("isik", QVector3D(*i))
@@ -276,6 +314,7 @@ class Sahne(QOpenGLWidget):
             q.setPen(QColor(40, 48, 60))
             for k, m in enumerate(self.yazi):
                 q.drawText(14, 24 + 19 * k, m)
+        self._eksenler(q)
         if self.oran is not None and not self.sekil:
             q.setPen(Qt.PenStyle.NoPen)
             q.setBrush(QColor(255, 255, 255, 205))
@@ -303,7 +342,81 @@ class Sahne(QOpenGLWidget):
                         q.drawRect(int(x) - 5, int(y), 10, 6)
                     else:
                         q.drawPolygon([QPointF(x, y), QPointF(x - 6, y + 9), QPointF(x + 6, y + 9)])
+        if self.olcum is not None:
+            self._skala(q)
         q.end()
+
+    def _eksenler(self, q):
+        """Sag alt: kameraya gore donen X, Y, Z eksenleri ve grid araligi."""
+        y = math.radians(self.yaw)
+        sag = np.array([-math.sin(y), math.cos(y), 0.0])
+        yuk = np.cross(self.yon, sag)
+        o = QPointF(self.width() - 66, self.height() - 78)
+        f = QFont(q.font())
+        f.setBold(True)
+        q.save()
+        q.setFont(f)
+        for k in sorted(range(3), key=lambda k: self.yon[k]):    # uzaktaki once
+            u, v = sag[k] * 42, -yuk[k] * 42
+            boy = math.hypot(u, v)
+            q.setPen(QPen(EKSEN[k][1], 2.6))
+            uc = QPointF(o.x() + u, o.y() + v)
+            q.drawLine(o, uc)
+            if boy > 9:                                      # ok basi
+                a, b = u / boy, v / boy
+                q.setBrush(EKSEN[k][1])
+                q.drawPolygon([uc, QPointF(uc.x() - 8 * a - 3.5 * b, uc.y() - 8 * b + 3.5 * a), QPointF(uc.x() - 8 * a + 3.5 * b, uc.y() - 8 * b - 3.5 * a)])
+                m = QPointF(uc.x() + 11 * a, uc.y() + 11 * b)
+            else:                                            # eksen ekrana dik
+                m = QPointF(o.x() - 12, o.y() + 12)
+            q.drawText(QRectF(m.x() - 10, m.y() - 10, 20, 20), Qt.AlignmentFlag.AlignCenter, EKSEN[k][0])
+        q.restore()
+        if self.grid and self.grid_m:
+            q.setPen(QColor(70, 80, 95))
+            q.drawText(QRectF(self.width() - 170, self.height() - 24, 160, 18), Qt.AlignmentFlag.AlignRight, f"Grid aralığı {self.grid_m:g} m".replace(".", ","))
+
+    def _skala(self, q):
+        """Hareket renk olcegi (mm) ve en cok hareket eden noktanin etiketi."""
+        P, mm = self.olcum
+        en = float(mm.max())
+        x, y, h = 16, self.height() - 176, 140
+        q.setPen(Qt.PenStyle.NoPen)
+        q.setBrush(QColor(255, 255, 255, 205))
+        q.drawRoundedRect(6, y - 30, 96, h + 44, 6, 6)
+        g = QLinearGradient(0, y + h, 0, y)
+        for t, r in SEKIL_RENK:
+            g.setColorAt(t, QColor.fromRgbF(*r))
+        q.setBrush(g)
+        q.drawRect(x, y, 14, h)
+        q.setPen(QColor(40, 48, 60))
+        q.drawText(x, y - 12, "Hareket")
+        for t in (0, 0.25, 0.5, 0.75, 1):
+            q.drawText(x + 20, int(y + h * (1 - t)) + 4, f"{en * t:.1f} mm".replace(".", ","))
+        k = int(mm.argmax())
+        a, b, w = self.ekran(P[k:k + 1])[0]
+        if w > 0 and 0 < a < self.width() and 0 < b < self.height():
+            m = f"En çok: {en:.1f} mm".replace(".", ",")
+            r = QRectF(min(a + 14, self.width() - 130), max(b - 34, 4), 120, 20)
+            q.setPen(QPen(QColor(200, 35, 35), 1.5))
+            q.setBrush(Qt.BrushStyle.NoBrush)
+            q.drawEllipse(QPointF(a, b), 6, 6)
+            q.setBrush(QColor(255, 255, 255, 225))
+            q.drawRoundedRect(r, 4, 4)
+            q.drawText(r, Qt.AlignmentFlag.AlignCenter, m)
+
+    def hareket(self, x, y):
+        """Imlece en yakin noktanin hareketi, mm; yakinda cubuk yoksa None."""
+        if self.olcum is None or not hasattr(self, "mvp"):
+            return None
+        P, mm = self.olcum
+        E = self.ekran(P)
+        A, B = E[0::2], E[1::2]
+        d = B[:, :2] - A[:, :2]
+        t = np.clip(((np.array([x, y]) - A[:, :2]) * d).sum(1) / np.maximum((d * d).sum(1), 1e-9), 0, 1)
+        u = np.linalg.norm(A[:, :2] + t[:, None] * d - [x, y], axis=1)
+        u[(A[:, 2] <= 0) | (B[:, 2] <= 0)] = 1e9
+        k = int(np.argmin(u))
+        return float(mm[2 * k] * (1 - t[k]) + mm[2 * k + 1] * t[k]) if u[k] < 8 else None
 
     def ekran(self, P):
         m = np.array(self.mvp.copyDataTo(), float).reshape(4, 4)
@@ -317,6 +430,11 @@ class Sahne(QOpenGLWidget):
 
     def mouseMoveEvent(self, e):
         if self._son is None:
+            m = self.hareket(e.position().x(), e.position().y())
+            if m is None:
+                QToolTip.hideText()
+            else:
+                QToolTip.showText(e.globalPosition().toPoint(), f"Hareket: {m:.1f} mm".replace(".", ","), self)
             return
         d = e.position() - self._son
         self._son = e.position()
