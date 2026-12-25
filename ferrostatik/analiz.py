@@ -385,9 +385,9 @@ def _panel(M, s, dep):
             continue
         s.panel |= set(L[ic[0]:ic[-1]])
         for k, j in zip(ic, ic[1:]):
-            if s.C.meta[L[j - 1]][2] - s.C.meta[L[k]][1] < 400:   # mahyada ya da capraz baglantisinda yan yana noktalar: birlesim icindeki yerel kuvvet
-                continue
             for q in L[k:j]:
+                if s.C.meta[q][2] - s.C.meta[q][1] < 400:    # capraz uclari ya da mahya: birlesim icindeki yerel kuvvet
+                    continue
                 V = max(float((np.abs(f[q, u]) + ek[q, u]).max()) for u in (1, 7)) / 1e3
                 D, a = V + float(max(fark[q, 1], fark[q, 7])) / 1e3, min(A[k], A[j]) / 1e3
                 en = [max(en[0], V), max(en[1], V / a), max(en[2], D / a)]
