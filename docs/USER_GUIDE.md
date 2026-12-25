@@ -20,6 +20,7 @@ Bilinmeyen kutu boş bırakılır; program değer uydurmaz ve eksikleri listeler
 **En çok ne taşır?** Hareketli yükü artırarak döşemenin kesitlerini sınıra getiren değeri bulur. Sehim, cıvata, temel ve D ile büyütülmüş deprem bu sınıra dahil değildir. Bulunan değer yük olarak girilirse raporda belirtilir; böyle bir sonuç projenin doğrulandığı anlamına gelmez.
 
 İsteğe bağlı girişler:
+- **Kaplama makası yandan tutuyor:** Panel veya sac aşıklara sık vidalıysa işaretlenir. Aşıkların makası yandan itmesini kaplama karşılar. Kaplamanın taşıması gereken kuvvet **Özet** sekmesinde yazar ve üretici değeriyle ayrıca doğrulanmalıdır.
 - **Stud'lu (kompozit) hesap:** Kat döşemesi için kalınlık, hadve, beton sınıfı ve stud ölçüleri girilir. Yalnız iki ucu mafsallı I kirişlere uygulanır. Ölçüler yönetmelik koşullarını sağlamazsa stud'lar hesaba katılmaz ve nedeni kirişin bilgisinde yazar.
 - **Cıvata sınıfı:** Cıvatanın başında yazar (örnek: 8.8). Seçilmezse cıvata kontrolü yapılmaz. Cıvatanın dişsiz gövdesi kesme düzlemini geçiyorsa **Dişler kesme düzleminin dışında** işaretlenir; emin değilseniz boş bırakın.
 - **SS ve S1 (DD-3):** Yalnız kat ötelemesinde kullanılır. Boş bırakılırsa sonuç güvenli tarafta kalır.

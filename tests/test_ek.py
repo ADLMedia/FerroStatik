@@ -191,6 +191,21 @@ class Portal(unittest.TestCase):
         T = tahkik(self.M, self.h, self.s)
         self.assertGreater(T["k0"].D, T["k0"].oran)
 
+    def test_cati_paneli(self):
+        """Iki asik arasinda (1-5 m) makasin yan egilmesi panele gecer: V / asigin yarim acikliklari."""
+        from types import SimpleNamespace as N
+        X = np.array([[0, 0, 0], [1000, 0, 0], [5000, 0, 0], [6000, 0, 0], [1000, -3000, 0], [1000, 3000, 0], [5000, -3000, 0], [5000, 3000, 0]], float)
+        c = {"m": N(id="m", tur="makas", dugum=[(0, 0), (1000, 1), (5000, 2), (6000, 3)])}
+        for k, (a, o, b) in {"p": (4, 1, 5), "r": (6, 2, 7)}.items():
+            c[k] = N(id=k, tur="asik", dugum=[(0, a), (3000, o), (6000, b)])
+        f = np.zeros((3, 12, 1))
+        f[:, 1, 0], f[:, 7, 0] = (9e3, 4e3, 9e3), (-9e3, -4e3, -9e3)
+        s = N(C=N(kol=[], meta=[("m", 0, 1000), ("m", 1000, 5000), ("m", 5000, 6000)], el=[(0, 1), (1, 2), (2, 3)], X=X), f=np.zeros((3, 12)), t2={"f": f, "ek": np.full((3, 12, 1), 2e3)}, panel=set(), varsayim=[])
+        an._panel(N(cubuklar=c, bagsiz=set()), s, None)
+        self.assertEqual(s.panel, {1})                        # uctaki parcalar makasta kalir
+        self.assertAlmostEqual(s.panel_kuvvet[1], 6 / 3, 9)   # (4 + 2) kN / (1.5 + 1.5) m
+        self.assertIn("2.0 kN/m", s.varsayim[0])
+
     def test_rapor(self):
         from types import SimpleNamespace as N
         p = N(model=self.M, ham=self.h, yukler=self.y, bolgeler=[])

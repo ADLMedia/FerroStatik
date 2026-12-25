@@ -130,6 +130,11 @@ class YukPaneli(QScrollArea):
                 c.setChecked(bool(Y["cati"].get("tutulu")))
                 c.toggled.connect(lambda v: self._yaz(Y["cati"], "tutulu", v))
                 f.addRow(c)
+                c = QCheckBox("Kaplama makası yandan tutuyor")
+                c.setToolTip("Panel veya trapez sac aşıklara sık vidalıysa, aşıkların makası yandan itmesini kaplama karşılar. Panelin taşıması gereken kuvvet Özet'te yazar; üretici değeriyle doğrulanmalıdır.")
+                c.setChecked(bool(Y["cati"].get("panel")))
+                c.toggled.connect(lambda v: self._yaz(Y["cati"], "panel", v))
+                f.addRow(c)
             elif b.tur == "kat":
                 d = Y["kat"].setdefault(b.ad, {"g": None, "q": None, "diyafram": False})
                 f = grup(f"{b.baslik}  ({b.alan:.0f} m²)")

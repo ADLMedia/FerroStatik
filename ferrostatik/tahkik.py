@@ -252,6 +252,9 @@ def _kontrol(M, h, s, boylar, B, ek):
                 en, Y[q], g[q] = np.where(yeni, v / k_, en), np.where(yeni, v, Y[q]), np.where(yeni, k_, g[q])
     Zp, Zn = _uc_moment(f, w[:, 1], x0, x1, 1, 5, -1)
     Mz = np.maximum(Zp, -Zn) + ham_uc(5)
+    Vy = np.maximum(np.abs(f[:, 1]) + ek[:, 1], np.abs(f[:, 7]) + ek[:, 7])
+    pn = sorted(s.panel)
+    Mz[pn] = Vy[pn] = 0.0                                     # asiklar arasinda yandan egilmeyi cati paneli tasir (analiz._panel)
     Nb = np.maximum(np.maximum(f[:, 0] + ek[:, 0], -f[:, 6] + ek[:, 6]), 0)
     Nc = np.maximum(np.maximum(-f[:, 0] + ek[:, 0], f[:, 6] + ek[:, 6]), 0)
     p = lambda k: P[:, k][:, None]
@@ -262,7 +265,7 @@ def _kontrol(M, h, s, boylar, B, ek):
         return np.where(kor[:, None], a + m, np.where(a >= 0.2, a + 8 / 9 * m, a / 2 + m))
     rb, rc = etki(Nb / p(0)), etki(Nc / p(1))
     rv = np.maximum(np.maximum(np.abs(f[:, 2]) + ek[:, 2], np.abs(f[:, 8]) + ek[:, 8]) / V[:, 0][:, None],
-                    np.maximum(np.abs(f[:, 1]) + ek[:, 1], np.abs(f[:, 7]) + ek[:, 7]) / V[:, 1][:, None])
+                    Vy / V[:, 1][:, None])
     R = np.stack([rb, rc, rv])
     en = R.max((0, 2))
     salt = (Nc / p(1)).max(1)
@@ -293,7 +296,7 @@ def _kontrol(M, h, s, boylar, B, ek):
         if c.id not in out:
             out[c.id] = Tahkik(None, "Hesaba girmedi (mesnete bağlı değil)" if c.id in M.bagsiz else "Kısa bağlantı parçası")
     # narinlik ve capraz notlari
-    bas = defaultdict(float)
+    bas, panelli = defaultdict(float), {C.meta[q][0] for q in s.panel}
     for q in np.flatnonzero(var):
         i = C.meta[q][0]
         if Nb[q].max() > 1e3:
@@ -307,6 +310,8 @@ def _kontrol(M, h, s, boylar, B, ek):
             x.notlar.append(f"Basınçta burkulan çapraz. Yalnız çekmeye çalışacaksa yükün tamamı karşı çapraza kalır; çekme oranı bugünkü modelde {x.cekme:.2f}, yaklaşık iki katına çıkar.")
         if getattr(M, "guse", {}).get(i):
             x.notlar.append("Uçtaki guse hesaba katıldı.")
+        if i in panelli:
+            x.notlar.append("Aşıklar arasında yandan eğilmeyi çatı panelinin taşıdığı kabul edildi.")
         km = s.kompozit.get(i)
         if km:
             if km.aktif:

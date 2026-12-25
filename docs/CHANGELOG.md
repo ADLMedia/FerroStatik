@@ -18,6 +18,7 @@ Bu dosya **FerroStatik** projesindeki önemli değişiklikleri [Keep a Changelog
 - **En çok ne taşır?** Asma katın kesitlerine göre en büyük hareketli yükü bulur.
 - **Koordinattan SS ve S1:** Değerler AFAD sitesinden DD-2 ve DD-3 için alınır.
 - **AFAD raporu okuma:** İndirilen PDF rapordan SS ve S1 değerleri doldurulur.
+- **Kaplama makası yandan tutuyor** seçeneği: Aşıklar arasında makasın yandan eğilmesi çatı paneline verilir; panele düşen kuvvet kN/m olarak yazılır.
 - **PDF rapor** ve sonuç tablolarının Excel'e aktarımı.
 
 ### Düzeltmeler (Fixed)

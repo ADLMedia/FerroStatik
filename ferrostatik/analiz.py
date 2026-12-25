@@ -28,7 +28,7 @@ class Eksik(ValueError):
 
 
 def bos_yuk():
-    return {"cati": {"g": None, "s": None, "qr": None, "tutulu": False}, "kat": {}, "ruzgar": {"var": True, "vb": None, "arazi": None, "cephe": {}, "cpe": None},
+    return {"cati": {"g": None, "s": None, "qr": None, "tutulu": False, "panel": False}, "kat": {}, "ruzgar": {"var": True, "vb": None, "arazi": None, "cephe": {}, "cpe": None},
             "deprem": {"var": True, "ss": None, "s1": None, "zemin": None, "Rx": None, "Ry": None, "Dx": None, "Dy": None, "I": None, "n": None, "ss3": None, "s13": None},
             "civata": {"sinif": None, "dis_disarida": False}, "ek": []}
 
@@ -202,6 +202,8 @@ class Sonuc:
     varsayim: list = field(default_factory=list)
     ust_tutulu: set = field(default_factory=set)   # ust basligi doseme ya da kaplamayla tutulan cubuklar
     kompozit: dict = field(default_factory=dict)   # {cubuk: Kompozit}: stud'lu doseme kirisleri
+    panel: set = field(default_factory=set)        # yandan egilmesini cati panelinin tasidigi makas elemanlari
+    panel_kuvvet: tuple | None = None              # panele dusen en buyuk kuvvet: (kN, kN/m, D katli kN/m)
     otele: list = field(default_factory=list)      # ruzgarda kolon otelemesi: (cubuk, birlesim, yukseklik, mm)
     t2: dict | None = None       # genel analiz yontemi (azaltilmis rijitlik + fiktif yuk) ic kuvvetleri; kesit tahkiki icin
 
@@ -302,6 +304,8 @@ def analiz(M, h, y, ilerle=lambda s: None, B=None) -> Sonuc:
         v = s.durum_u["G"] + s.durum_u[a] + (0.5 * s.durum_u["Q"] if "Q" in s.durum_u else 0)
         s.otele += [(i, f"G + 0.5Q + {a}", yk_, float(np.hypot(*(v[6 * n2 + q] - v[6 * n1 + q] for q in (0, 1))))) for i, n1, n2, yk_ in C.parca]
     s.t2 = _genel(C, bir, TW, WW, P, dep, s)
+    if y["cati"].get("panel") and s.t2:
+        _panel(M, s, dep)
     if not all(np.isfinite(v).all() for v in (s.f, s.u, *([dep["f"][0], dep["f"][1]] if dep else []), *([s.t2["f"], s.t2["ek"]] if s.t2 else []))):
         raise RuntimeError("Hesapta geçersiz sayı oluştu. Sonuç güvenilir olmadığı için gösterilmiyor.")
     s.pdelta, s.durum_yuk = ek, {a: yk[:, k] / 1e3 for k, a in enumerate(durum)}
@@ -351,6 +355,46 @@ def _genel(C, bir, TW, WW, P, dep, s):
             if d:
                 ek[:, :, k] += e
     return {"f": f, "ek": ek, "b2": float(b2)}
+
+
+def _panel(M, s, dep):
+    """Asiklar arasinda makasin yandan egilmesini cati paneli tasir (kullanicinin secimi). Panele dusen kuvvet: makasin
+    iki asik arasinda tasidigi yanal kesme; asiklarin iki yandaki yarim acikliklarina yayilir."""
+    komsu, pay = {}, {}
+    for a, b in s.C.kol:
+        komsu.setdefault(a, set()).add(b)
+        komsu.setdefault(b, set()).add(a)
+    for c in M.cubuklar.values():
+        if c.tur == "asik" and c.id not in M.bagsiz:
+            for (a, i), (b, j) in zip(c.dugum, c.dugum[1:]):
+                for n in (i, j):
+                    pay[n] = pay.get(n, 0.0) + (b - a) / 2
+    el = {}
+    for q, (i, a, _) in enumerate(s.C.meta):
+        if M.cubuklar[i].tur == "makas":
+            el.setdefault(i, []).append((a, q))
+    fark = s.deprem_fD() - s.deprem_f() if dep else np.zeros(s.f.shape[:2])
+    en = [0.0, 0.0, 0.0]
+    f, ek = s.t2["f"], s.t2["ek"]
+    for L in el.values():
+        L = [q for _, q in sorted(L)]
+        n = [s.C.el[L[0]][0]] + [s.C.el[q][1] for q in L]
+        A = [sum(pay.get(k, 0.0) for k in {x, *komsu.get(x, ())}) for x in n]
+        ic = [k for k, a in enumerate(A) if a > 0]
+        if len(ic) < 2:
+            continue
+        s.panel |= set(L[ic[0]:ic[-1]])
+        for k, j in zip(ic, ic[1:]):
+            if s.C.meta[L[j - 1]][2] - s.C.meta[L[k]][1] < 400:   # mahyada ya da capraz baglantisinda yan yana noktalar: birlesim icindeki yerel kuvvet
+                continue
+            for q in L[k:j]:
+                V = max(float((np.abs(f[q, u]) + ek[q, u]).max()) for u in (1, 7)) / 1e3
+                D, a = V + float(max(fark[q, 1], fark[q, 7])) / 1e3, min(A[k], A[j]) / 1e3
+                en = [max(en[0], V), max(en[1], V / a), max(en[2], D / a)]
+    if s.panel:
+        s.panel_kuvvet = tuple(en)
+        s.varsayim.insert(0, f"Makasların aşıklar arasında yandan eğilmesini çatı panelinin taşıdığı kabul edildi (sizin seçiminiz). Bunun için panel ve vidaları düzlemi içinde en çok {en[1]:.1f} kN/m taşımalı"
+                          + (f", D katı depremde {en[2]:.1f} kN/m" if dep else "") + "; üretici değeriyle ayrıca doğrulanmalı.")
 
 
 def kolon_parcalari(M, kotlar):

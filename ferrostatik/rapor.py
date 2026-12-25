@@ -119,7 +119,7 @@ def yukler(p):
     o = []
     if any(b.tur == "cati" for b in p.bolgeler):
         c = y["cati"]
-        o += [("Çatı kaplama ağırlığı", kg(c["g"])), ("Kar", kg(c["s"])), ("Çatı hareketli yükü", kg(c["qr"])), ("Kaplama aşığı yanal tutuyor", "Evet" if c.get("tutulu") else "Hayır")]
+        o += [("Çatı kaplama ağırlığı", kg(c["g"])), ("Kar", kg(c["s"])), ("Çatı hareketli yükü", kg(c["qr"])), ("Kaplama aşığı yanal tutuyor", "Evet" if c.get("tutulu") else "Hayır"), ("Kaplama makası yandan tutuyor", "Evet" if c.get("panel") else "Hayır")]
     for b in p.bolgeler:
         if b.tur == "kat":
             k = y["kat"].get(b.ad, {})
