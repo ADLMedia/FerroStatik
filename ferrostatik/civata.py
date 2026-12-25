@@ -113,8 +113,8 @@ def civatalar(M, h, s, sinif, dis_disarida=False):
     for q, (i, a, b) in enumerate(C.meta):
         v = son.setdefault(i, [q, q])
         v[1] = q
-    dep = np.array([e for _, _, e in s.birlesim])
-    E = s.deprem_fD() if s.deprem else np.zeros(s.f.shape[:2])
+    dep = np.array([bool(e) for _, _, e in s.birlesim])
+    E = np.stack([s.deprem_f(e, True) if e else np.zeros(s.f.shape[:2]) for _, _, e in s.birlesim], -1)
     out = []
     for (i, k), L in G.items():
         c = M.cubuklar[i]
@@ -131,7 +131,7 @@ def civatalar(M, h, s, sinif, dis_disarida=False):
         n, cap = len(pos), float(L[0][0]["d"])
         q, u = son[i][k], 6 * k
         sg = 1 if k == 0 else -1
-        f, en = s.f[q, u:u + 3], np.where(dep, E[q, u:u + 3][:, None], 0.0)
+        f, en = s.f[q, u:u + 3], E[q, u:u + 3]
         Nt = -sg * f[0]                                      # + cekme
         N = np.abs(f[0]) + en[0]
         if i in capraz:                                      # 9.7.5: caprazin olasi kapasitesinden buyuk olmasi gerekmez

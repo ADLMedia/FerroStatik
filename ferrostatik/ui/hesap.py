@@ -303,7 +303,7 @@ class _Sayi(QTableWidgetItem):
         self.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
 
     def __lt__(self, o):
-        return self.v < getattr(o, "v", 0)
+        return bool(self.v < getattr(o, "v", 0))             # numpy bool donerse Qt siralamada coker
 
 
 def _tablo(basliklar):
@@ -554,8 +554,8 @@ class SonucPaneli(QWidget):
         m = f"<b>Kesit kontrolü</b> (Çelik Yapılar Yönetmeliği, YDKT): {len(v)} çubuğa bakıldı, " + (f"<b style='color:#c0392b'>{a} tanesi sınırı aşıyor</b>" if a else "hepsi sınırın altında")
         nD, en = rapor.uyari_D(T)
         if nD:
-            m += (f"<br>• <b style='color:#b4530a'>{nD} kolon, kiriş veya makas D ile büyütülmüş depremde sınırı aşıyor</b> (en büyük {yaz(en)}). TBDY 9.7.2 bunu çaprazlı çerçevelerin kolon ve kirişlerinde ister; "
-                  "hangi çerçevenin çaprazlı sayıldığını statik sorumlusu belirler.")
+            m += (f"<br>• <b style='color:#b4530a'>{nD} kolon, kiriş veya makas D ile büyütülmüş depremde sınırı aşıyor</b> (en büyük {yaz(en)}). TBDY 9.7.2; "
+                  "yalnız düşey çapraz bağlanan çerçevelerin kolon ve kirişlerinde bakılır.")
         n = {}
         for x in T.values():
             if x.oran is None:

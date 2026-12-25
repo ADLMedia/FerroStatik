@@ -156,7 +156,7 @@ class Portal(unittest.TestCase):
     def test_sehim(self):
         """5 w L^4 / 384 E I = 9.62 mm; sinir 6000/360."""
         S = sehimler(self.M, self.h, self.s)["b"]
-        el = 5 * 10 * 6000**4 / 384 / 210000 / 8.356e7
+        el = 5 * 10 * 6000**4 / 384 / 200000 / 8.356e7
         q = an.sekil(self.s, self.s.durum_u["Q"], self.s.Y.W["Q"])
         self.assertAlmostEqual(-q[[i == "b" for i, _, _ in self.s.C.meta], :, 2].min() / el, 1, delta=0.03)
         self.assertEqual(S.L, 6000)
@@ -187,9 +187,57 @@ class Portal(unittest.TestCase):
         self.assertLess(s.deprem["otele"][0][4], r)
 
     def test_D_katli_deprem(self):
-        np.testing.assert_allclose(self.s.deprem_fD(), 2 * self.s.deprem_f())
+        np.testing.assert_allclose(self.s.deprem_f(1, True), 2 * self.s.deprem_f(1))
         T = tahkik(self.M, self.h, self.s)
-        self.assertGreater(T["k0"].D, T["k0"].oran)
+        self.assertEqual((T["k0"].D, T["b"].D), (0.0, 0.0))   # caprazsiz cercevede D katli moment istenmez (TBDY 9.4.1.3)
+        from ferrostatik.tahkik import Boylar, _caprazli
+        B = Boylar(self.M, self.h)
+        self.assertEqual(_caprazli(self.M, B), set())
+        from types import SimpleNamespace as N
+        X = np.array([[0, 0, 0], [0, 0, 5600], [0, 0, 6000], [5000, 0, 0], [5000, 0, 6000], [0, 5000, 6000]], float)
+        C = lambda t, *n: N(tur=t, a=X[n[0]], b=X[n[-1]], yon=(X[n[-1]] - X[n[0]]) / np.linalg.norm(X[n[-1]] - X[n[0]]), dugum=[(0, k) for k in n])
+        c = {"k": C("kolon", 0, 1, 2), "x": C("capraz", 3, 1), "m": C("makas", 2, 4), "dik": C("makas", 2, 5)}
+        uye = {n: [(i, n) for i, v in c.items() if n in [k for _, k in v.dugum]] for n in range(6)}
+        self.assertEqual(_caprazli(N(cubuklar=c, bagsiz=set(), dugumler=X), N(capraz={"x"}, uye=uye, bul=lambda n: n)), {"k", "m"})   # capraz makasin 400 mm altinda
+
+    def test_dogrultular_ayri(self):
+        """TBDY Denk. 4.9: iki dogrultunun en buyukleri ayni birlesimde toplanmaz."""
+        a, b = self.s.deprem["f"]
+        ek = {e: self.s.t2["ek"][:, :, k] for k, (ad, _, e) in enumerate(self.s.birlesim) if e and ad.startswith("0.9G")}
+        fk = ek[1] - ek[2]                                    # fiktif yuk iki birlesimde ayni
+        np.testing.assert_allclose(fk, 0.7 * (a - b), atol=1e-6 * np.abs(a).max())
+
+    def test_celik_agirligi(self):
+        """Hesap cubuklari dugume uzasa da toplam, Tekla agirligini gecmez."""
+        self.assertLessEqual(self.s.Y.bilgi["celik_kN"], sum(r["w"] for r in self.h.parts.values()) * 9.81e-3 * 1.0001)
+
+    def test_ikinci_mertebe(self):
+        """TBDY 4.9.2: teta = W * delta / (V * h) (ucgen sekil icin P-Delta carpani 1 ile 1.2 arasi); asilinca kuvvetler buyur."""
+        y = {**self.y, "ek": [{**self.y["ek"][0], "deger": 45.0}]}
+        s = an.analiz(self.M, self.h, y)
+        C = s.C
+        k = max(range(len(s.birlesim)), key=lambda k: 0 if s.birlesim[k][2] else -C.yuk(sum(v * s.Y.W[a] for a, v in s.birlesim[k][1].items() if a in s.Y.W))[2::6].sum())
+        w = sum(v * s.Y.W[a] for a, v in s.birlesim[k][1].items() if a in s.Y.W)
+        Fz = np.abs(C.yuk(w)[2::6])
+        C.hazirla()
+        F = np.zeros(6 * len(C.X))
+        F[1::6] = 0.002 * Fz
+        u = C.coz(F)[0][:, 0]
+        p = C.parca[0]
+        el = abs(u[6 * p[2] + 1] - u[6 * p[1] + 1]) / 0.002 / p[3]
+        t, b = s.ikinci[1]
+        self.assertTrue(0.8 * el < t < 1.3 * el, (t, el))
+        self.assertAlmostEqual(b, 1.0 if t <= 0.06 else max(0.88 + 2 * t, 1), 9)
+        self.assertGreater(b, 1.0)
+
+    def test_tablo_sirasi_bool(self):
+        """Qt siralamasi numpy bool kabul etmez, program coker."""
+        from ferrostatik.ui.hesap import _Sayi
+        self.assertIs(type(_Sayi.__lt__(_Sayi(np.float64(1.0)), _Sayi(np.float64(2.0)))), bool)
+
+    def test_kabuller_yazilir(self):
+        m = " ".join(self.s.varsayim)
+        self.assertIn("ankastre", m)
 
     def test_cati_paneli(self):
         """Iki asik arasinda (1-5 m) makasin yan egilmesi panele gecer: V / asigin yarim acikliklari."""

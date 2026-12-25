@@ -167,7 +167,7 @@ def html_rapor(p, s, T, L, resimler=(), surum=""):
         m.append("<p>" + "<br>".join(f"Deprem {a}: periyot {yaz(q['Tp'], 3)} s, taban kesme kuvveti {yaz(q['beta'] * q['Vt'], 0)} kN" for a, q in zip("XY", d["yon"])) + "</p>")
     m += [tablo(t) for t in L]
     if n:
-        m.append(f"<p><b>Dikkat:</b> {n} kolon, kiriş veya makas normal depremde sınırın altında, D ile büyütülmüş depremde üstünde (en büyük oran {yaz(en)}). TBDY 9.7.2 bunu çaprazlı çerçevelerin kolon ve kirişlerinde ister.</p>")
+        m.append(f"<p><b>Dikkat:</b> {n} kolon, kiriş veya makas normal depremde sınırın altında, D ile büyütülmüş depremde üstünde (en büyük oran {yaz(en)}). TBDY 9.7.2; yalnız düşey çapraz bağlanan çerçevelerin kolon ve kirişlerinde bakılır.</p>")
     m.append("<h2>Kabuller ve bakılmayanlar</h2><ul>" + "".join(f"<li>{e(v)}</li>" for v in s.varsayim) + "</ul>")
     return ("<html><head><style>body{font-family:'Segoe UI';font-size:8pt} h1{font-size:15pt} h2{font-size:11pt;margin-top:14px} td,th{font-size:7pt} .n{color:#555;font-size:7pt}</style></head><body>" + "".join(m) + "</body></html>")
 

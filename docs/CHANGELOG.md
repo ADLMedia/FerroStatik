@@ -22,8 +22,16 @@ Bu dosya **FerroStatik** projesindeki önemli değişiklikleri [Keep a Changelog
 - **PDF rapor** ve sonuç tablolarının Excel'e aktarımı.
 
 ### Düzeltmeler (Fixed)
+- **Deprem yönleri:** İki yönün en büyük kuvvetleri aynı anda oluşuyormuş gibi toplanıyordu. Artık TBDY Denk. 4.9'daki iki birleşim ayrı ayrı bakılır; doluluk oranları düşer.
+- **D ile büyütülmüş deprem:** Yalnız düşey çapraz bağlanan çerçevelerin kolon ve kirişlerinde bakılır (TBDY 9.7.2). Moment aktaran çerçevede kolona yalnız eksenel kuvvet uygulanır (9.4.1.3).
+- **İkinci mertebe:** Fiktif yük kararında kullanılan büyütme, zaten ikinci mertebeli sonuca bölündüğü için küçük çıkıyordu. Deprem kuvvetlerine TBDY 4.9.2 büyütmesi eklendi.
+- Analizde E = 210000 yerine yönetmelikteki 200000 N/mm² kullanılır (G = 77200).
+- Çelik ağırlığı, çubuklar düğüme kadar uzatıldığı için birkaç yüzde fazla çıkıyordu; Tekla ağırlığına eşitlendi.
+- Eğimi 5 dereceden az çatıda rüzgâr emmesi düz çatı katsayısıyla alınır (−0,7).
+- Sonucu çok etkileyen kabuller (ankastre kolon altı, 0 girilen çatı yükleri, döşemesiz sayılan alan) artık yazılır.
 - Guseli kiriş ve makaslar ile bağlandıkları kolonlarda doluluk oranı olduğundan yüksek çıkıyordu.
 - Bütün kütlesi aynı hizada olan yapıda (tek çerçeve) deprem kuvvetleri geçersiz sayı oluyordu. Hesapta geçersiz sayı oluşursa artık sonuç gösterilmez.
+- Stud'lu kiriş hesabı açıkken sonuç tablosu sıralanırken program kapanıyordu.
 - Pencerenin altında ikinci bir sekme çubuğu görünüyordu.
 - Titreşim modlarında gerçek karşılığı olmayan mm değeri artık yazılmaz.
 

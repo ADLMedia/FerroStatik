@@ -67,6 +67,8 @@ def cpe_duvar(h, d):
 
 def cpe_cati(egim):
     """(ruzgar alan yamac H, arka yamac I), emme - Cizelge 7.4a, teta=0. Kenar seritleri (F, G) ayri verilmez."""
+    if egim < 5:                                              # duz cati, Cizelge 7.2: H butun catida (guvenli taraf)
+        return -0.7, -0.7
     return float(np.interp(egim, (5, 15, 30), (-0.6, -0.3, -0.2))), float(np.interp(egim, (5, 15), (-0.6, -0.4)))
 
 
@@ -76,13 +78,13 @@ CPI = (0.2, -0.3)                                             # 7.2.9(6) Not 2
 def birlesimler(var, SDS=0.0):
     """YDKT birlesimleri (CYTHYE 5.3.1; depremliler TBDY 4.4.4 ile). var: sifir olmayan yuk durumlari.
 
-    Donus: [(ad, {durum: katsayi}, deprem mi)]
+    Donus: [(ad, {durum: katsayi}, deprem)]; deprem: 0 yok, 1: Ex + 0.3Ey, 2: 0.3Ex + Ey (TBDY Denk. 4.9, iki ayri birlesim)
     """
     cati = [c for c in ("S", "Qr") if c in var] or [None]
     rz = [w for w in ("W+X", "W-X", "W+Y", "W-Y") if w in var]
     out = []
 
-    def ekle(ad, k, e=False):
+    def ekle(ad, k, e=0):
         k = {a: b for a, b in k.items() if a in var and b}
         if k and not any(k == q[1] and e == q[2] for q in out):
             out.append((ad, k, e))
@@ -102,6 +104,7 @@ def birlesimler(var, SDS=0.0):
     ruzgarli("0.9G", {"G": 0.9}, 1.6)
     if SDS:
         z = 0.3 * 2 / 3 * SDS                                 # 0.3 Ed(Z), Ed(Z) = (2/3) SDS G (TBDY 4.4.3)
-        ekle("1.2G + Q + 0.2S + E", {"G": 1.2 + z, "Q": 1.0, "S": 0.2}, True)
-        ekle("0.9G + E", {"G": 0.9 - z}, True)
+        for e, ad in ((1, "Ex + 0.3Ey"), (2, "0.3Ex + Ey")):
+            ekle("1.2G + Q + 0.2S + " + ad, {"G": 1.2 + z, "Q": 1.0, "S": 0.2}, e)
+            ekle("0.9G + " + ad, {"G": 0.9 - z}, e)
     return out

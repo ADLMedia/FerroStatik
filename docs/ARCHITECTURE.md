@@ -33,3 +33,4 @@ Tekla ──StatikBridge.exe──> model.jsonl ──> model/ ──> loads/ + 
 ## Verification
 - Closed-form examples and published section values in `tests/`.
 - Static results of a 3,061-element model were compared with SAP2000 26: member forces and displacements matched.
+- On the same model, modal periods and base shear were reproduced with a full eigenvalue solution, and the strength checks of 151 I-section members with a separately written check using tabulated section properties.

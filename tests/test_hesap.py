@@ -123,11 +123,16 @@ class Yonetmelik(unittest.TestCase):
         self.assertAlmostEqual(tr.qp(28, "II – Tarla, seyrek engel", 10), 1.153, 2)
         self.assertEqual(tr.qp(28, "III – Köy, kasaba, orman", 2), tr.qp(28, "III – Köy, kasaba, orman", 5))
 
+    def test_duz_cati(self):
+        """Cizelge 7.2 (5 dereceden az): H -0.7; Cizelge 7.4a (15 derece): -0.3 / -0.4."""
+        self.assertEqual(tr.cpe_cati(3), (-0.7, -0.7))
+        self.assertEqual(tr.cpe_cati(15), (-0.3, -0.4))
+
     def test_birlesim(self):
         b = {a: k for a, k, _ in tr.birlesimler({"G", "Q", "S"}, 1.0)}
         self.assertEqual(b["1.2G + 1.6Q + 0.5S"], {"G": 1.2, "Q": 1.6, "S": 0.5})
-        self.assertAlmostEqual(b["1.2G + Q + 0.2S + E"]["G"], 1.4)
-        self.assertAlmostEqual(b["0.9G + E"]["G"], 0.7)
+        self.assertAlmostEqual(b["1.2G + Q + 0.2S + Ex + 0.3Ey"]["G"], 1.4)
+        self.assertAlmostEqual(b["0.9G + 0.3Ex + Ey"]["G"], 0.7)
 
     def test_cqc(self):
         r = cqc(np.array([0.5, 0.5, 0.1]))

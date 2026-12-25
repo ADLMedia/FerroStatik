@@ -11,6 +11,7 @@ from .model import guse
 
 KISA = 400.0                                                 # mm; daha kisa cubuk birlesim parcasidir
 SIRA = {"kolon": 5, "makas": 4, "kiris": 4, "boru": 3, "dikme": 3, "capraz": 2, "asik": 1, "kusak": 1}   # tasiyan > tasinan
+CAPRAZ_PAY = 1000.0                                          # mm; caprazin kolondaki dugumu ile kiris dugumu arasi en cok
 YON = 0.35                                                   # tutan cubugun o dogrultudaki en az bileseni
 
 
@@ -159,20 +160,47 @@ def tahkik(M, h, s, boylar=None):
     T, _ = _kontrol(M, h, s, boylar, B, ek)
     if s.deprem:
         ek = ek.copy()
-        fark = s.deprem_fD() - s.deprem_f()
         for k, (_, _, e) in enumerate(s.birlesim):
             if e:
-                ek[:, :, k] += fark
+                ek[:, :, k] += s.deprem_f(e, True) - s.deprem_f(e)
+        cc = _caprazli(M, B)
         T2, N = _kontrol(M, h, s, boylar, B, ek)
         for i, x in T.items():
             c = M.cubuklar[i]
             if x.oran is None or c.tur not in ("kolon", "makas", "kiris"):
                 continue
-            x.D = T2[i].oran
+            x.D = T2[i].oran if i in cc else 0.0
             if c.tur == "kolon" and N[i][0] > x.oran:        # TBDY 9.3.1.3(b): kolonda D katli depremin eksenel kuvveti, momentsiz
                 x.oran, x.birlesim, x.neden = N[i][0], N[i][1], "Eksenel kuvvet, D katı deprem"
                 x.N, x.My, x.Mz = N[i][2] / 1e3, 0.0, 0.0
     return T
+
+
+def _caprazli(M, B):
+    """Dusey capraz baglanan kolon ve kirisler. TBDY 9.7.2 D katli kuvveti (momentle birlikte) yalniz caprazli cercevede ister;
+    moment aktaran cercevede kolona yalniz eksenel (9.4.1.3), kirise hic uygulanmaz."""
+    out = set()
+    for i in B.capraz:
+        c = M.cubuklar[i]
+        if i in M.bagsiz or c.tur != "capraz":
+            continue
+        yon, orta = c.yon[:2] / max(np.linalg.norm(c.yon[:2]), 1e-9), (c.a + c.b)[:2] / 2
+        for _, n in c.dugum:
+            uye = {j for j, _ in B.uye[B.bul(n)] if M.cubuklar[j].tur in ("kolon", "kiris", "makas")}
+            out |= uye
+            for k in [j for j in uye if M.cubuklar[j].tur == "kolon"]:   # capraz kolona kirisin biraz altindan/ustunden baglanabilir
+                for _, m in M.cubuklar[k].dugum:
+                    if abs(M.dugumler[m][2] - M.dugumler[n][2]) > CAPRAZ_PAY:
+                        continue
+                    for j, _ in B.uye[B.bul(m)]:
+                        d = M.cubuklar[j]
+                        if d.tur not in ("kiris", "makas"):
+                            continue
+                        u = d.yon[:2] / np.linalg.norm(d.yon[:2])
+                        x = (orta - d.a[:2]) @ u
+                        if abs(u @ yon) > 0.95 and 0 < x < abs((d.b - d.a)[:2] @ u) and abs((orta - d.a[:2]) @ [-u[1], u[0]]) < 500:
+                            out.add(j)
+    return out
 
 
 def _kontrol(M, h, s, boylar, B, ek):

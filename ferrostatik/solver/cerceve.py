@@ -6,7 +6,7 @@ import scipy.linalg as la
 import scipy.sparse as sp
 import scipy.sparse.linalg as sl
 
-E_, G_ = 210000.0, 81000.0
+E_, G_ = 200000.0, 77200.0                                   # CYTHYE simgeler listesi; dayanim formulleriyle ayni
 
 
 class Oynak(RuntimeError):
