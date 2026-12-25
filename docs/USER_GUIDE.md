@@ -13,7 +13,9 @@ FerroStatik ön hesap içindir. Resmi hesap ve onay statik sorumlusuna aittir.
 ## 3. Yükler
 Bilinmeyen kutu boş bırakılır; program değer uydurmaz ve eksikleri listeler. Yük yoksa `0` yazılır. `SS`, `S1` ve zemin sınıfı AFAD haritasından ve zemin raporundan; `R` ve `D` katsayıları statik sorumlusundan alınmalıdır.
 
-**AFAD raporundan doldur:** AFAD sitesinden indirilen PDF rapordaki `SS` ve `S1` değerlerini okur, onayınızla kutulara yazar. DD-2 ve DD-3 raporları birlikte seçilebilir. Program siteye bağlanmaz; emin olamadığı raporu reddeder.
+**Koordinattan bul (AFAD):** Arsanın koordinatı (enlem, boylam) yazılır; program `SS` ve `S1` değerlerini AFAD sitesinden DD-2 ve DD-3 için alır, onayınızla kutulara yazar. İnternet gerekir ve yalnız koordinat gönderilir. Zemin sınıfı ayrıca seçilir.
+
+**AFAD raporundan doldur:** AFAD sitesinden indirilen PDF rapordaki `SS` ve `S1` değerlerini okur, onayınızla kutulara yazar. DD-2 ve DD-3 raporları birlikte seçilebilir. Bu yolda internet kullanılmaz; program emin olamadığı raporu reddeder.
 
 **En çok ne taşır?** Hareketli yükü artırarak döşemenin kesitlerini sınıra getiren değeri bulur. Sehim, cıvata, temel ve D ile büyütülmüş deprem bu sınıra dahil değildir. Bulunan değer yük olarak girilirse raporda belirtilir; böyle bir sonuç projenin doğrulandığı anlamına gelmez.
 

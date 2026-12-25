@@ -59,6 +59,7 @@ class YukPaneli(QScrollArea):
     analiz = Signal()
     kapasite = Signal(str, str)      # doseme bolgesi: ad, baslik
     afad = Signal()
+    afad_yer = Signal()
     goster = Signal(str)             # yuk durumu ya da ''
 
     def __init__(self):
@@ -169,6 +170,10 @@ class YukPaneli(QScrollArea):
                 f.addRow(c)
         d = Y["deprem"]
         f = grup("Deprem", d)
+        q = QPushButton("Koordinattan bul (AFAD)…")
+        q.setToolTip("Arsanın koordinatını AFAD sitesine sorar; SS ve S1'i DD-2 ve DD-3 için doldurur. İnternet gerekir.")
+        q.clicked.connect(self.afad_yer.emit)
+        f.addRow(q)
         q = QPushButton("AFAD raporundan doldur…")
         q.setToolTip("tdth.afad.gov.tr sitesinden indirdiğiniz PDF raporu okur. DD-2 ve DD-3 raporlarını birlikte seçebilirsiniz.")
         q.clicked.connect(self.afad.emit)

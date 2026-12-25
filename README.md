@@ -69,7 +69,7 @@ flowchart LR
 | **Composite beams** | Optional shear-stud design of simply supported floor beams: partial interaction, detailing rules and the bare-steel construction stage. |
 | **Serviceability** | Vertical deflection limits, seismic storey drift (TBDY 4.9.1) and wind sway for information. |
 | **Bolts** | Shear, bearing and tension at pinned member ends for a user-selected bolt class, with overstrength-amplified seismic forces. |
-| **Load helpers** | Finds the largest live load a floor can carry and reads SS / S1 from a downloaded AFAD PDF report. |
+| **Load helpers** | Finds the largest live load a floor can carry and gets SS / S1 from the AFAD hazard map by coordinates or from a downloaded PDF report. |
 | **Report** | PDF report with 3D image, loads, results and assumptions; result tables as `.csv` for Excel. |
 | **3D view** | Solid and analytical model, utilisation colours, deformed shapes, mode shapes, load arrows. |
 | **Project file (`.fstatik`)** | Model, decisions and loads in one file. Opens on a PC without Tekla. Contains no computer paths. |

@@ -16,6 +16,7 @@ Bu dosya **FerroStatik** projesindeki önemli değişiklikleri [Keep a Changelog
 - **D ile büyütülmüş deprem:** Kolon, kiriş ve makaslar için ayrıca hesaplanır (TBDY 9.7.2).
 - **Cıvata kontrolü:** Mafsallı uçlarda kesme, delik ezilmesi ve çekme.
 - **En çok ne taşır?** Asma katın kesitlerine göre en büyük hareketli yükü bulur.
+- **Koordinattan SS ve S1:** Değerler AFAD sitesinden DD-2 ve DD-3 için alınır.
 - **AFAD raporu okuma:** İndirilen PDF rapordan SS ve S1 değerleri doldurulur.
 - **PDF rapor** ve sonuç tablolarının Excel'e aktarımı.
 

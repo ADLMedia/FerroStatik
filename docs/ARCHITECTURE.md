@@ -18,14 +18,14 @@ Tekla ──StatikBridge.exe──> model.jsonl ──> model/ ──> loads/ + 
 | `ferrostatik/sehim.py` | Vertical deflection checks. |
 | `ferrostatik/civata.py` | Bolt checks at pinned member ends. |
 | `ferrostatik/kapasite.py` | Largest live load a floor can carry. |
-| `ferrostatik/afad.py` | Reads SS and S1 from a downloaded AFAD PDF report (no network). |
+| `ferrostatik/afad.py` | SS and S1 from the AFAD hazard map: by coordinates or from a downloaded PDF report. |
 | `ferrostatik/rapor.py` | Result tables, report HTML and CSV export. |
 | `ferrostatik/export/` | SAP2000 `.s2k`. |
 | `ferrostatik/ui/` | PySide6 desktop interface and OpenGL view. |
 
 ## Design rules
 1. **Tekla is read-only.** A test guards the bridge source.
-2. **No network access.** A test rejects network imports inside `ferrostatik/`.
+2. **No network access, with one exception.** `afad.py` sends the coordinates typed by the user to `tdth.afad.gov.tr` when the button is pressed. A test rejects network imports everywhere else inside `ferrostatik/`.
 3. **Nothing is assumed silently.** Missing input stops the analysis; every assumption is listed in the summary.
 4. **Equilibrium is mandatory.** If loads and reactions differ, no result is shown.
 5. Units are N and mm internally.

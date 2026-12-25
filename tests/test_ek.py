@@ -85,6 +85,21 @@ class Afad(unittest.TestCase):
             with self.assertRaises(afad.Okunamadi):
                 afad.oku(m)
 
+    def test_koordinat(self):
+        self.assertEqual(afad.koordinat("39.9208, 32.8541"), (39.9208, 32.8541))
+        self.assertEqual(afad.koordinat(" 39,9208  32,8541 "), (39.9208, 32.8541))
+        for m in ("", "39.9", "32.8541, 39.9208", "51.5, 30.1", "a, b"):
+            with self.assertRaises(afad.Okunamadi):
+                afad.koordinat(m)
+
+    def test_sorgula(self):
+        """Ag kullanmaz: site yaniti taklit edilir (37.2 / 39.7 noktasinin gercek yaniti)."""
+        Y = {"DD-2": {"level": "DD2", "ss": 0.40299999713, "s1": 0.155}, "DD-3": {"level": "DD3", "ss": 0.157, "s1": 0.064}}
+        self.assertEqual(afad.sorgula(39.7, 37.2, lambda yol, **p: Y[p["level"]]), {2: {"ss": 0.403, "s1": 0.155}, 3: {"ss": 0.157, "s1": 0.064}})
+        for kotu in ({}, [], {"error": "x"}, {"level": "DD1", "ss": 0.4, "s1": 0.1}, {"level": "DD2", "ss": None, "s1": 0.1}):
+            with self.assertRaises(afad.Okunamadi):
+                afad.sorgula(39.7, 37.2, lambda yol, **p: kotu)
+
     @staticmethod
     def _pdf(yol, satirlar):
         """Tek sayfalik, yerlesik yazi tipli PDF; bilgisayardaki yazi tiplerine bagli degil."""

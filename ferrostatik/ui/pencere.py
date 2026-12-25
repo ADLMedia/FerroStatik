@@ -9,7 +9,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QMarginsF, QObject, QRunnable, QSizeF, QStandardPaths, Qt, QThreadPool, QUrl, Signal, Slot
 from PySide6.QtGui import QAction, QActionGroup, QBrush, QColor, QIcon, QPageLayout, QPageSize, QPdfWriter, QTextDocument
-from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDockWidget, QFileDialog, QFormLayout, QLabel,
+from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDockWidget, QFileDialog, QFormLayout, QInputDialog, QLabel,
                                QListWidget, QListWidgetItem, QMainWindow, QMessageBox, QProgressBar, QPushButton, QTableWidget, QTableWidgetItem,
                                QToolBar, QVBoxLayout, QWidget)
 
@@ -188,6 +188,7 @@ class Pencere(QMainWindow):
         self.yukler.degisti.connect(self.eskidi)
         self.yukler.kapasite.connect(self.kapasite)
         self.yukler.afad.connect(self.afad)
+        self.yukler.afad_yer.connect(self.afad_yer)
         self.yukler.goster.connect(self.yuk_goster)
         e = self._dok("Yükler", self.yukler, Qt.DockWidgetArea.RightDockWidgetArea)
         self.tabifyDockWidget(e, d)
@@ -645,15 +646,37 @@ class Pencere(QMainWindow):
         if hata or not R:
             QMessageBox.warning(self, "Rapor okunamadı", "\n".join(hata) + "\n\nHiçbir değer değiştirilmedi. SS ve S1'i elle girebilirsiniz.")
             return
-        m = "\n".join(f"DD-{k}: SS {yaz(r['ss'], 3)}, S1 {yaz(r['s1'], 3)}" + (f" (rapordaki zemin {r['zemin']})" if r["zemin"] else "") for k, r in sorted(R.items()))
-        if QMessageBox.question(self, "AFAD raporu", m + "\n\nBu değerler girilsin mi? Zemin sınıfı değiştirilmez.") != QMessageBox.StandardButton.Yes:
+        self._afad_yaz(R, "AFAD raporu")
+
+    def _afad_yaz(self, R, baslik, ek=""):
+        m = "\n".join(f"DD-{k}: SS {yaz(r['ss'], 3)}, S1 {yaz(r['s1'], 3)}" + (f" (rapordaki zemin {r['zemin']})" if r.get("zemin") else "") for k, r in sorted(R.items()))
+        d = self.proje.yukler["deprem"]
+        if d.get("ss") is not None and 2 in R:
+            m += f"\n\nŞu an girili olan (DD-2): SS {yaz(d['ss'], 3)}, S1 {yaz(d['s1'], 3)}"
+        if QMessageBox.question(self, baslik, ek + m + "\n\nBu değerler girilsin mi? Zemin sınıfı değiştirilmez.") != QMessageBox.StandardButton.Yes:
             return
         for k, (a, b) in ((2, ("ss", "s1")), (3, ("ss3", "s13"))):
             if k in R:
-                self.proje.yukler["deprem"].update({a: R[k]["ss"], b: R[k]["s1"]})
+                d.update({a: R[k]["ss"], b: R[k]["s1"]})
         self.proje.yuk_yaz()
         self.yukler.kur(self.proje)
         self.eskidi()
+
+    def afad_yer(self):
+        m, tamam = QInputDialog.getText(self, "Koordinattan SS ve S1", "Arsanın koordinatı (enlem, boylam):\n\nGoogle Haritalar'da arsaya sağ tıklayınca en üstte çıkan sayıya basın,\nkopyalanır; buraya yapıştırın. Örnek: 39.9208, 32.8541\n\nYalnız bu koordinat AFAD sitesine (tdth.afad.gov.tr) gönderilir.")
+        if not tamam or not m.strip():
+            return
+        try:
+            e, b = afad.koordinat(m)
+        except afad.Okunamadi as x:
+            QMessageBox.warning(self, "Koordinat", str(x))
+            return
+        p = self.proje
+
+        def bitti(R):
+            if p is self.proje:
+                self._afad_yaz(R, "AFAD değerleri", f"Enlem {e}, boylam {b}\n\n")
+        self.calis(lambda: afad.sorgula(e, b), bitti, "AFAD sitesine soruluyor…")
 
     def sekil_goster(self, v, kat=0, _=True):
         if v is None or self.sonuc is None:

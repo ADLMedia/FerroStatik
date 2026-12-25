@@ -53,7 +53,7 @@ Die Programmoberfläche ist derzeit nur auf Türkisch verfügbar.
 - **Verbundträger:** Optionale Bemessung gelenkig gelagerter Deckenträger mit Kopfbolzendübeln, einschließlich Bauzustand.
 - **Gebrauchstauglichkeit:** Durchbiegungsgrenzen und Stockwerksverschiebung unter Erdbeben (TBDY 4.9.1).
 - **Schrauben:** Abscheren, Lochleibung und Zug an gelenkigen Stabenden für die gewählte Festigkeitsklasse.
-- **Lasthilfen:** Größte aufnehmbare Nutzlast einer Decke; Einlesen von SS und S1 aus einem heruntergeladenen AFAD-PDF-Bericht.
+- **Lasthilfen:** Größte aufnehmbare Nutzlast einer Decke; SS und S1 per Koordinaten von der AFAD-Karte oder aus einem heruntergeladenen PDF-Bericht.
 - **Bericht:** PDF-Bericht sowie Ergebnistabellen als `.csv` für Excel.
 - **Projektdatei (`.fstatik`)** und **SAP2000-Export (`.s2k`)**.
 
