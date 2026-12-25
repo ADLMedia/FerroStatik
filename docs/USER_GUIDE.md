@@ -31,7 +31,7 @@ Bilinmeyen kutu boş bırakılır; program değer uydurmaz ve eksikleri listeler
 | Özet | Kontrol sonucu, varsayımlar ve hesaba katılmayanlar |
 | Kesit kontrolü | Her profil için en zorlanan çubuk |
 | Sehim | Kiriş, makas ve aşıkların düşey sehimi ile yönetmelik sınırı |
-| Cıvata | Mafsallı uçlarda cıvata kesmesi, delik ezilmesi ve cıvata çekmesi |
+| Cıvata | Mafsallı uçlarda cıvata kesmesi, delik ezilmesi, cıvata çekmesi ve delikli kesitte kopma |
 | Kat ötelemesi | Depremde kolon ötelemesi ve TBDY 4.9.1 sınırı; rüzgârda bilgi amaçlı öteleme |
 | Çubuk kuvvetleri | En büyük eksenel kuvvet, kesme ve momentler |
 | Mesnet tepkileri | Temele aktarılan kuvvetler |
@@ -62,11 +62,14 @@ Program tutulma noktalarını modeldeki bağlantılardan bulur. Yanlış bulunan
 - TBDY Bölüm 9'un enkesit, ek ve birleşim detayı kuralları
 - Soğuk şekillendirilmiş C/Z profillerin kesit kontrolü
 - Sürekli veya rijit uçlu kirişlerde kompozit çalışma, betonun sünmesi ve çatı kaplamasının diyafram etkisi
-- Guselerin SAP2000 dosyasına aktarımı (programın kendi hesabında guse vardır)
-- Cıvata deliği kaybı ve çubuk burulması
-- Moment dağılımının olumlu etkisi (`Cb = 1` alınır)
+- Eğilme etkisindeki başlıkta cıvata deliği kaybı ve çubuk burulması
+- Moment dağılımının olumlu etkisi I dışındaki profillerde (`Cb = 1` alınır)
+- Çatı ve cephe kenar şeritlerindeki yüksek rüzgâr emmesi; kaplamanın kuşakları yandan tutması
 - Yalnız çekmeye çalışan çaprazlar basınçta da çalışır kabul edilir; ilgili çubukta uyarı yazılır
 
 ## 7. Paylaşma ve SAP2000
 - **Dosyaya kaydet** tek bir `.fstatik` dosyası üretir. Dosyada bilgisayar yolları yer almaz, ancak modelin kendisi yer alır.
 - **SAP2000'e aktar** `.s2k` dosyası yazar. Deprem yükü bu dosyada yoktur.
+
+### SAP2000 ile karşılaştırma
+Statik kuvvetler, guseler ve ikinci mertebe etkisi SAP2000 26 ile sınanmıştır. Rijit kat diyaframı yoksa deprem sonuçları da aynıdır. Diyafram varken SAP2000, kısıtlı düğümlerin kütlesini yaklaşık aldığı için deprem sonuçları birkaç yüzde veya bağlantı kaçıklığı büyükse daha fazla ayrılabilir. Bu durumda rijit bağ yerine çok rijit gerçek çubuk kullanılan modelde iki program aynı sonucu verir.

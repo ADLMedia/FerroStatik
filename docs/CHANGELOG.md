@@ -19,9 +19,18 @@ Bu dosya **FerroStatik** projesindeki önemli değişiklikleri [Keep a Changelog
 - **Koordinattan SS ve S1:** Değerler AFAD sitesinden DD-2 ve DD-3 için alınır.
 - **AFAD raporu okuma:** İndirilen PDF rapordan SS ve S1 değerleri doldurulur.
 - **Kaplama makası yandan tutuyor** seçeneği: Aşıklar arasında makasın yandan eğilmesi çatı paneline verilir; panele düşen kuvvet kN/m olarak yazılır.
+- **Moment dağılımı (Cb):** I profillerde yanal burulmalı burkulma dayanımı, momentin çubuk boyunca değişimine göre artırılır (Denk. 9.1).
+- **Çatıyı bastıran rüzgâr:** Emmenin yanında bastırma durumu da ayrı yük durumu olarak hesaplanır (TS EN 1991-1-4 Çizelge 7.2, 7.4).
+- **Kuşaklara rüzgâr:** Cephe kuşakları kendi açıklıklarında rüzgârla eğilir; kolonlara giden toplam yük değişmez.
+- **Delikli kesitte kopma:** Cıvata delikli I, U ve L uçlarında net kesit kontrolü (7.2.2, Tablo 7.1).
+- Guseli parçalar SAP2000 dosyasına kendi ataletleriyle yazılır.
 - **PDF rapor** ve sonuç tablolarının Excel'e aktarımı.
 
 ### Düzeltmeler (Fixed)
+- **Mod sayısı:** Deprem hesabı 40 modda duruyor, bazı iç kuvvetler %7'ye kadar sapıyordu. Artık en az 120 mod kullanılır.
+- **Kat diyaframı:** Döşeme, kolon düğümü yerine kendi düğümünün yüksekliğinden bağlanır.
+- Guseli modelde SAP2000'e aktarma hata verip duruyordu.
+- Rijitlik matrisleri toplu kurulur; analiz daha kısa sürer.
 - **Deprem yönleri:** İki yönün en büyük kuvvetleri aynı anda oluşuyormuş gibi toplanıyordu. Artık TBDY Denk. 4.9'daki iki birleşim ayrı ayrı bakılır; doluluk oranları düşer.
 - **D ile büyütülmüş deprem:** Yalnız düşey çapraz bağlanan çerçevelerin kolon ve kirişlerinde bakılır (TBDY 9.7.2). Moment aktaran çerçevede kolona yalnız eksenel kuvvet uygulanır (9.4.1.3).
 - **İkinci mertebe:** Fiktif yük kararında kullanılan büyütme, zaten ikinci mertebeli sonuca bölündüğü için küçük çıkıyordu. Deprem kuvvetlerine TBDY 4.9.2 büyütmesi eklendi.

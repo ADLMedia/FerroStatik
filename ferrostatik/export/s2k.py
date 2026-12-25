@@ -17,7 +17,7 @@ def _aci(x, z):
 
 def yaz(yol, M, C, Y, birlesim=(), deprem=None):
     X = C.X / 1000
-    ad = {"W+X": "WXP", "W-X": "WXN", "W+Y": "WYP", "W-Y": "WYN"}
+    ad = {"W+X": "WXP", "W-X": "WXN", "W+Y": "WYP", "W-Y": "WYN", "W+Xb": "WXPB", "W-Xb": "WXNB", "W+Yb": "WYPB", "W-Yb": "WYNB"}
     n = lambda d: ad.get(d, d)
     durum = list(dict.fromkeys([*Y.W, *Y.F]))
     o = ["File FerroStatik on hesap modeli", ""]
@@ -33,17 +33,23 @@ def yaz(yol, M, C, Y, birlesim=(), deprem=None):
     tablo("MATERIAL PROPERTIES 01 - GENERAL", [{"Material": "CELIK", "Type": "Steel", "SymType": "Isotropic", "TempDepend": "No"}])
     tablo("MATERIAL PROPERTIES 02 - BASIC MECHANICAL PROPERTIES",
           [{"Material": "CELIK", "UnitWeight": 0, "UnitMass": 0, "E1": r(E_ * 1e3), "G12": r(G_ * 1e3), "U12": r(E_ / 2 / G_ - 1), "A1": "1.2E-05"}])
-    ks = {}
-    for i, j, k, y, s in C.el:
-        ks.setdefault(id(k), k)
-    isim = {id(k): p for p, k in C.ks.items()}
-    kes = {q: '"' + isim[q].replace('"', "")[:40] + '"' for q in ks}
-    tablo("FRAME SECTION PROPERTIES 01 - GENERAL", [{"SectionName": kes[q], "Material": "CELIK", "Shape": "General", "t3": r(k.h / 1e3 or .1), "t2": r(k.b / 1e3 or .1), "Area": r(k.A / 1e6), "TorsConst": r(k.It / 1e12),
-          "I33": r(k.Iy / 1e12), "I22": r(k.Iz / 1e12), "I23": 0, "AS2": 0, "AS3": 0, "S33": r(k.Wply / 1e9), "S22": r(k.Wplz / 1e9), "Z33": r(k.Wply / 1e9), "Z22": r(k.Wplz / 1e9)} for q, k in ks.items()])
+    # guseli parcalarda atalet cubuk boyunca degisir: her farkli deger ayri kesit adiyla yazilir
+    ks, kes, sayac = {}, [], {}
+    for (i, _, _), e in zip(C.meta, C.el):
+        p, k = M.cubuklar[i].profil, e[2]
+        an = (p, round(k.Iy, -2))
+        if an not in ks:
+            kok = p.replace('"', "")[:34]
+            a = kok if k == C.ks[p] else f"{kok} G{sayac.setdefault(p, 0) + 1}"
+            sayac[p] = sayac.get(p, 0) + (k != C.ks[p])
+            ks[an] = ('"' + a + '"', k)
+        kes.append(ks[an][0])
+    tablo("FRAME SECTION PROPERTIES 01 - GENERAL", [{"SectionName": a, "Material": "CELIK", "Shape": "General", "t3": r(k.h / 1e3 or .1), "t2": r(k.b / 1e3 or .1), "Area": r(k.A / 1e6), "TorsConst": r(k.It / 1e12),
+          "I33": r(k.Iy / 1e12), "I22": r(k.Iz / 1e12), "I23": 0, "AS2": 0, "AS3": 0, "S33": r(k.Wply / 1e9), "S22": r(k.Wplz / 1e9), "Z33": r(k.Wply / 1e9), "Z22": r(k.Wplz / 1e9)} for a, k in ks.values()])
     kul = sorted({q for e in C.el for q in e[:2]} | {q for k in C.kol for q in k})
     tablo("JOINT COORDINATES", [{"Joint": q + 1, "CoordSys": "GLOBAL", "CoordType": "Cartesian", "XorR": r(X[q][0]), "Y": r(X[q][1]), "Z": r(X[q][2])} for q in kul])
     tablo("CONNECTIVITY - FRAME", [{"Frame": q + 1, "JointI": e[0] + 1, "JointJ": e[1] + 1} for q, e in enumerate(C.el)])
-    tablo("FRAME SECTION ASSIGNMENTS", [{"Frame": q + 1, "AutoSelect": "N.A.", "AnalSect": kes[id(e[2])], "MatProp": "Default"} for q, e in enumerate(C.el)])
+    tablo("FRAME SECTION ASSIGNMENTS", [{"Frame": q + 1, "AutoSelect": "N.A.", "AnalSect": kes[q], "MatProp": "Default"} for q in range(len(C.el))])
     tablo("FRAME LOCAL AXES ASSIGNMENTS 1 - TYPICAL", [{"Frame": q + 1, "Angle": r(_aci(C.R3[q][0], C.R3[q][2])), "AdvanceAxes": "No"} for q in range(len(C.el))])
     # dugumleri program kurdu; SAP2000 yakindan gecen dugumde cubugu kendiliginden bolmesin
     tablo("FRAME AUTO MESH ASSIGNMENTS", [{"Frame": q + 1, "AutoMesh": "No"} for q in range(len(C.el))])

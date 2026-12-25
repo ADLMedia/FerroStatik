@@ -1,4 +1,5 @@
-"""Cubuk kesit tahkiki: burkulma boylari modelden bulunur, dayanimlar codes/celik.py, ic kuvvetler genel analiz yonteminden (CYTHYE 6.3, K = 1.0)."""
+"""Cubuk kesit tahkiki: burkulma boylari modelden bulunur, dayanimlar codes/celik.py, ic kuvvetler genel analiz yonteminden (CYTHYE 6.3, K = 1.0).
+Moment yayilisi Cb ile (Denk. 9.1) yalniz I profilde, tutulma noktalari arasinda hesaba katilir."""
 from __future__ import annotations
 
 from collections import defaultdict
@@ -28,6 +29,7 @@ class Tahkik:
     Pc: float = 0.0              # belirleyen eksenel dayanim kN
     Mc: float = 0.0              # kuvvetli eksen moment dayanimi kNm
     cekme: float = 0.0           # yalniz cekme orani
+    Cb: float = 1.0              # belirleyen yerde moment duzeltme katsayisi
     D: float = 0.0               # D ile buyutulmus depremde N + M orani (TBDY 9.7.2, caprazli sistem)
     notlar: list = field(default_factory=list)
 
@@ -55,7 +57,7 @@ class Boylar:
                     self.uye[bul(n)].append((c.id, n))
         self.mesnet = {bul(n) for n in M.mesnetler}
         self.capraz = {c.id for c in M.cubuklar.values() if CAPRAZ_AD.search(c.ad)}
-        self._zincir = {}
+        self._zincir, self.tutulu, self.uyeler = {}, {}, {}  # tutulu: uclar eklenmeden once gercekten tutulan yerler
 
     def _tutan(self, c, n):
         """(z yonunde, y yonunde, ust baslik, alt baslik) tutulu mu?"""
@@ -128,9 +130,22 @@ class Boylar:
                 for k in range(4):
                     if t[k]:
                         N[k].append(x)
+        self.tutulu[i] = [set(np.round(v, 1)) for v in N]
+        self.uyeler[i] = L
         N = [np.unique(np.round([a, *v, b], 1)) for v in N]
         self._zincir[i] = (o, e, N)
         return self._zincir[i]
+
+    def aralik(self, i, x, k):
+        """k (2 ust, 3 alt baslik) icin x'in dustugu, iki ucu da tutulu aralik (zincir ekseninde); konsol ucunda None."""
+        c = self.M.cubuklar[i]
+        o, e, N = self.zincir(i)
+        v, p = N[k], float((c.a + c.yon * x - o) @ e)
+        if len(v) < 2:
+            return None
+        j = int(np.clip(np.searchsorted(v, p), 1, len(v) - 1))
+        a, b = float(v[j - 1]), float(v[j])
+        return (a, b) if {round(a, 1), round(b, 1)} <= {round(float(t), 1) for t in self.tutulu[i][k]} else None
 
     def boy(self, i, x):
         """x: cubugun 1. ucundan uzaklik. -> (Ly, Lz, Lb ust baslik, Lb alt baslik)"""
@@ -152,6 +167,29 @@ def _uc_moment(f, w, x0, x1, iv, im, sg):
         x = np.where(np.abs(w) > 1e-9, -V / w, 0.0)
     a = np.stack([m(x0), m(x1), m(np.clip(x, x0, x1))])
     return a.max(0), a.min(0)
+
+
+def _cb(C, B, f, wz, ek, M, i, ara, kat):
+    """Denk. 9.1, her birlesim icin. Deprem ve fiktif yukun isareti bilinmedigi icin dort noktada da mutlak degerle
+    toplanir: M / Cb bu momentlerin hepsiyle arttigindan sonuc guvenli tarafta kalir. kat: guseli yerde dayanim artisi."""
+    o, e, _ = B.zincir(i)
+    a, b = ara
+    X = a + (b - a) * np.linspace(0, 1, 13)                   # 3, 6, 9: ceyrek noktalar
+    m = np.zeros((13, f.shape[2]))
+    for j in B.uyeler[i]:
+        for q in B.elemanlar.get(j, ()):
+            p0, p1 = (float((C.X[C.el[q][u]] - o) @ e) for u in (0, 1))
+            t = (X - p0) / (p1 - p0)
+            ic = (t >= -1e-6) & (t <= 1 + 1e-6)
+            if not ic.any():
+                continue
+            t = np.clip(t[ic], 0, 1)[:, None]
+            x = t * C.L[q]
+            v = np.abs(f[q, 4] + f[q, 2] * x + wz[q] * x * x / 2) + ek[q, 4] * (1 - t) + ek[q, 10] * t
+            m[ic] = np.maximum(m[ic], v / kat(j, q, x[:, 0])[:, None])
+    en = m.max(0)
+    pay = 2.5 * en + 3 * m[3] + 4 * m[6] + 3 * m[9]
+    return np.where(pay > 1.0, 12.5 * en / np.maximum(pay, 1e-9), 1.0)
 
 
 def tahkik(M, h, s, boylar=None):
@@ -210,6 +248,18 @@ def _kontrol(M, h, s, boylar, B, ek):
     ks, out, kabul = {}, {}, {}
     n = len(C.el)
     P = np.full((n, 6), np.inf)                               # Pc, Pt, My+ , My-, Mz, (bos)
+    My_ = np.full((2, n, w.shape[2]), np.inf)                 # Cb birlesime gore degisir: (ust, alt baslik) moment dayanimi
+    CB = np.ones((2, n, w.shape[2]))
+    B.elemanlar = defaultdict(list)
+    for q, (i, _, _) in enumerate(C.meta):
+        B.elemanlar[i].append(q)
+    bellek = {}
+
+    def kat(j, q, x):                                         # guseli yerde dayanim artisi
+        G = getattr(M, "guse", {}).get(j)
+        e = ks.get(M.cubuklar[j].profil) or celik.enkesit(h.secs[M.cubuklar[j].profil])
+        Fy = celik.akma(M.cubuklar[j].malzeme, 10)
+        return np.array([guse.katsayi(e[0], G, C.meta[q][1] + v, Fy, celik.akma) for v in x]) if G and e[0] and Fy else np.ones(len(x))
     V = np.full((n, 2), np.inf)
     bilgi = [None] * n
     # cubugun gercek uclari: dugum kolon eksenine uzatilmissa kolonun icindeki moment sayilmaz
@@ -244,12 +294,22 @@ def _kontrol(M, h, s, boylar, B, ek):
         an = (c.profil, Fy, round(Ly), round(Lz), round(Lu), round(La), orgu)
         if an not in kabul:
             Pc, lam = celik.basinc(e, Fy, Ly, Lz, orgu)
-            kabul[an] = (Pc, celik.cekme(e, Fy), celik.egilme_y(e, Fy, Lu), celik.egilme_y(e, Fy, La), celik.egilme_z(e, Fy, max(Ly, Lz)), lam, celik.kesme(e, Fy), (Ly, Lz))
+            kabul[an] = (Pc, celik.cekme(e, Fy), celik.egilme_parca(e, Fy, Lu), celik.egilme_parca(e, Fy, La), celik.egilme_z(e, Fy, max(Ly, Lz)), lam, celik.kesme(e, Fy), (Ly, Lz))
         v = kabul[an]
-        P[q, :5] = np.maximum(v[:5], 1e-3)
+        P[q, [0, 1, 4]] = np.maximum((v[0], v[1], v[4]), 1e-3)
+        for u in (0, 1):
+            lt, diger = v[2 + u]
+            if e.tip == "I" and lt < diger and not el.get("b"):   # yanal burulma belirliyorsa moment yayilisi ise yarar
+                ara = B.aralik(i, (a + b) / 2, 2 + u)
+                if ara:
+                    an2 = (i, u, ara)
+                    if an2 not in bellek:
+                        bellek[an2] = _cb(C, B, f, w[:, 2], ek, M, i, ara, kat)
+                    CB[u, q] = np.maximum(bellek[an2], 1.0)
+            My_[u, q] = np.maximum(np.minimum(CB[u, q] * lt, diger), 1e-3)
         km = s.kompozit.get(i)
         if km and km.aktif:                                  # beton basincta: yalniz ust baslik basinci (pozitif moment)
-            P[q, 2] = max(P[q, 2], km.Md)
+            My_[0, q] = np.maximum(My_[0, q], km.Md)
         V[q] = np.maximum(v[6], 1e-3)
         bilgi[q] = (e.tip, orgu, v[5], (Ly, Lz, Lu, La))
     var = np.array([b is not None for b in bilgi])
@@ -286,7 +346,7 @@ def _kontrol(M, h, s, boylar, B, ek):
     Nb = np.maximum(np.maximum(f[:, 0] + ek[:, 0], -f[:, 6] + ek[:, 6]), 0)
     Nc = np.maximum(np.maximum(-f[:, 0] + ek[:, 0], f[:, 6] + ek[:, 6]), 0)
     p = lambda k: P[:, k][:, None]
-    My = np.maximum(Yp / gp / p(2), Yn / gn / p(3))
+    My = np.maximum(Yp / gp / My_[0], Yn / gn / My_[1])
     m = np.where(org[:, None], 0.0, My + Mz / p(4))           # orgu korniyeri: dismerkezlik etkin narinlikte (8.3)
 
     def etki(a):                                              # Denk. 11.1; korniyerde Denk. 11.3
@@ -309,7 +369,7 @@ def _kontrol(M, h, s, boylar, B, ek):
             continue
         t, k = np.unravel_index(int(R[:, q].argmax()), R[:, q].shape)
         tip, orgu, lam, (Ly, Lz, Lu, La) = bilgi[q]
-        ust = Yp[q, k] / gp[q, k] / P[q, 2] >= Yn[q, k] / gn[q, k] / P[q, 3]
+        ust = Yp[q, k] / gp[q, k] / My_[0, q, k] >= Yn[q, k] / gn[q, k] / My_[1, q, k]
         a = (Nb if t == 0 else Nc)[q, k] / P[q, min(t, 1)]
         if t == 2:
             ad = "Kesme"
@@ -318,7 +378,7 @@ def _kontrol(M, h, s, boylar, B, ek):
             eks = "Basınç (burkulma)" if t == 0 else "Çekme"
             ad = eks if a >= 3 * e else ("Eğilme" if a < 0.05 else eks + " + eğilme")
         x = Tahkik(float(en[q]), ad, s.birlesim[k][0], lam, (Ly, Lz, Lu if ust else La), float((Nb if t == 0 else -Nc)[q, k]) / 1e3, float((Yp if ust else Yn)[q, k]) / 1e6,
-                   float(Mz[q, k]) / 1e6, float(P[q, min(t, 1)]) / 1e3, float(P[q, 2 if ust else 3] * (gp if ust else gn)[q, k]) / 1e6, max(float(salt[q]), out[i].cekme if i in out else 0.0))
+                   float(Mz[q, k]) / 1e6, float(P[q, min(t, 1)]) / 1e3, float(My_[0 if ust else 1, q, k] * (gp if ust else gn)[q, k]) / 1e6, max(float(salt[q]), out[i].cekme if i in out else 0.0), float(CB[0 if ust else 1, q, k]))
         out[i] = x
     for c in M.cubuklar.values():
         if c.id not in out:

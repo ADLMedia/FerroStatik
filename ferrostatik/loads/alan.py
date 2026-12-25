@@ -22,6 +22,7 @@ class Bolge:
     pay: dict = field(default_factory=dict)                  # cubuk -> [(s0, s1, plan genislik, gercek genislik, normal)]
     alan: float = 0.0                                        # m2 (plan / cephe alani)
     alan_gercek: float = 0.0
+    kusak: Bolge | None = None                               # cephe: kaplamayi tasiyan yatay kusaklar
 
 
 def bolgeler(M, h):
@@ -71,7 +72,12 @@ def bolgeler(M, h):
             if len(cs) > 1:
                 v = np.zeros(3)
                 v[e] = s
-                out.append(Bolge("cephe" + ad, "cephe", f"{ad} cephesi", cs, yon=v))
+                b = Bolge("cephe" + ad, "cephe", f"{ad} cephesi", cs, yon=v)
+                k = [c.id for c in C if c.tur == "kusak" and abs(c.yon[2]) < 0.1 and abs(c.yon[e]) < 0.1 and u - 600 <= s * (c.a[e] + c.b[e]) / 2 <= u + 600]
+                if len(k) > 1:
+                    b.kusak = Bolge("kusak" + ad, "cephe", f"{ad} cephesi kuşakları", k, yon=v)
+                    _dagit(M, b.kusak)
+                out.append(b)
     for b in out:
         if not b.pay:
             _dagit(M, b)

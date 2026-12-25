@@ -111,7 +111,10 @@ class Portal(unittest.TestCase):
         g = next(-s.Y.W["G"][q, 2] for q, (i, _, _) in enumerate(s.C.meta) if i == "b")
         self.assertAlmostEqual(b.My / ((1.2 * g + 16) * L**2 / 8 / 1e6), 1, delta=0.01)
         self.assertAlmostEqual(b.oran / (b.My / b.Mc), 1, delta=0.03)
-        self.assertAlmostEqual(b.Mc * 1e6 / celik.egilme_y(ek(h.secs["IPE300"]), 235, L), 1, 6)
+        lt, diger = celik.egilme_parca(ek(h.secs["IPE300"]), 235, L)
+        self.assertAlmostEqual(b.Cb, 12.5 / 11, 4)            # yayili yuk: moment ceyrekte 3/4 -> 1.136
+        self.assertAlmostEqual(b.Mc * 1e6 / min(b.Cb * lt, diger), 1, 4)
+        self.assertEqual(celik.egilme_y(ek(h.secs["IPE300"]), 235, L), min(lt, diger))
 
     def test_ust_basligi_tutan_asik(self):
         """Ustte duran asik yalniz asagi yukte ise yarar; yukari emmede alt baslik serbest kalir."""

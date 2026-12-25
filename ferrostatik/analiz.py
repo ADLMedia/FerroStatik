@@ -14,7 +14,7 @@ from .loads.alan import bolgeler, elemana
 from .solver.cerceve import E_, Oynak, cqc, modelden
 
 DURUM = {"G": "Sabit yük (kendi ağırlığı dahil)", "Q": "Kat hareketli yükü", "Qr": "Çatı hareketli yükü", "S": "Kar", "W+X": "Rüzgâr +X", "W-X": "Rüzgâr −X",
-         "W+Y": "Rüzgâr +Y", "W-Y": "Rüzgâr −Y", "Wi": "Rüzgâr iç basıncı (cpi = 1)"}
+         "W+Y": "Rüzgâr +Y", "W-Y": "Rüzgâr −Y", "W+Xb": "Rüzgâr +X, çatıyı bastıran", "W-Xb": "Rüzgâr −X, çatıyı bastıran", "W+Yb": "Rüzgâr +Y, çatıyı bastıran", "W-Yb": "Rüzgâr −Y, çatıyı bastıran", "Wi": "Rüzgâr iç basıncı (cpi = 1)"}
 CAPRAZ_AD = re.compile(r"[cçÇ]apraz|brac", re.I)
 KG = 9.81e-3                                                 # kg/m2 -> kN/m2
 
@@ -166,28 +166,76 @@ def _ruzgar(M, C, B, r, ekle, Y):
     if len(acik) >= 2:
         Y.varsayim.append("İki veya daha çok cephe açık: TS EN 1991-1-4 bu durumda sundurma/serbest duvar kurallarını (7.3, 7.4) ister, burada kapalı bina katsayıları kullanıldı.")
     Y.varsayim.append("Çatı ve cephe kenar şeritlerindeki yüksek rüzgâr emmesi (A, F, G bölgeleri) dahil değil; kaplama ve kenar aşıkları için ayrıca bakılmalı.")
-    if i["egim"] > 5:
-        Y.varsayim.append("Eğimli çatıda rüzgârın bastırma (pozitif cpe) durumu dahil değil; yalnız emme alındı.")
+    bas = None if r["cpe"] else tr.cpe_cati_bastirma(i["egim"])
+    if r["cpe"]:
+        Y.varsayim.append("Çatı rüzgâr katsayıları elle girildi; rüzgârın çatıyı bastırdığı durum ayrıca hesaplanmadı.")
+    kus = {ad: b.kusak for ad, b in kapali.items() if b.kusak and b.kusak.pay}
+    if kus:
+        Y.varsayim.append("Cephe rüzgârı kolonlara tam olarak verildi; kuşaklar ayrıca kendi açıklıklarında rüzgârla eğilir. En alt ve en üst kuşağın dış yanındaki kaplama payı sayılmadı; kaplamanın kuşağı yandan tuttuğu da sayılmadı (güvenli taraf).")
     for d, e, s in (("W+X", 0, 1), ("W-X", 0, -1), ("W+Y", 1, 1), ("W-Y", 1, -1)):
         yon = np.zeros(3)
         yon[e] = s
         D, E, yan = tr.cpe_duvar(i["H"], max(i["boy"][e], 1))
         k = max(1.0, tr.W_ENAZ / (q * (D - E)))              # CYTHYE en az 0.5 kN/m2
-        w = 0
+        w, wk = 0, 0
         for ad, b in kapali.items():
             c = float(b.yon @ yon)
             cp = D * k if c < -0.5 else E * k if c > 0.5 else yan
-            w = w + elemana(b, C.meta, lambda gp, gg, n, cp=cp: -n * cp * q * gg * 1e-3)
+            f = lambda gp, gg, n, cp=cp: -n * cp * q * gg * 1e-3
+            w = w + elemana(b, C.meta, f)
+            if ad in kus:
+                wk = wk + elemana(kus[ad], C.meta, f)
+        duvar = w
         for b in B:
             if b.tur == "cati":
                 w = w + elemana(b, C.meta, lambda gp, gg, n: -n * (cw if n @ yon < -0.01 else cl) * q * gg * 1e-3)
         ekle(d, w)
+        _kusaga(M, C, Y, d, wk)
+        c1, c2, par = bas or (0, 0, 0)
+        if any(b.tur == "cati" for b in B) and max(c1, c2, par) > 0:
+            w = duvar
+            for b in B:
+                if b.tur == "cati":                           # 5 dereceden dik catida ruzgara bakan, arka ve paralel yamaclar ayri
+                    w = w + elemana(b, C.meta, lambda gp, gg, n: -n * (c1 if n @ yon < -0.01 else c2 if n @ yon > 0.01 else par) * q * gg * 1e-3)
+            ekle(d + "b", w)
+            _kusaga(M, C, Y, d + "b", wk)
     if not acik:
         w = 0
         for b in B:
             if b.tur in ("cati", "cephe"):
                 w = w + elemana(b, C.meta, lambda gp, gg, n: n * q * gg * 1e-3)
         ekle("Wi", w)
+        _kusaga(M, C, Y, "Wi", sum(elemana(b, C.meta, lambda gp, gg, n: n * q * gg * 1e-3) for b in kus.values()))
+
+
+def _kusaga(M, C, Y, d, w):
+    """Kusaklarin yerel egilmesi: yayili yuk kusaga, basit kiris tepkisinin tersi bagli oldugu kolon dugumune.
+    Kolonlar cephe yukunu zaten tam aldigi icin toplam yuk degismez."""
+    if not isinstance(w, np.ndarray) or not w.any():
+        return
+    kol = {C._bul(n) for c in M.cubuklar.values() if c.tur == "kolon" for _, n in c.dugum}
+    F = Y.F.setdefault(d, np.zeros(6 * len(C.X)))
+    Y.W[d] = Y.W[d] + w
+    dizi = {}
+    for q, (i, _, _) in enumerate(C.meta):
+        dizi.setdefault(i, []).append(q)
+    for L in dizi.values():
+        if not w[L].any():
+            continue
+        nk = [C.el[L[0]][0]] + [C.el[q][1] for q in L]
+        x = np.r_[0, np.cumsum(C.L[L])]
+        tut = [k for k, n in enumerate(nk) if C._bul(n) in kol] or [0, len(nk) - 1]
+        for k, q in enumerate(L):
+            P, o = w[q] * C.L[q], (x[k] + x[k + 1]) / 2
+            a = max((t for t in tut if t <= k), default=None)
+            b = min((t for t in tut if t > k), default=None)
+            if a is None or b is None:                        # konsol uc: hepsi tek mesnede
+                pay = [(a if b is None else b, 1.0)]
+            else:
+                r = (o - x[a]) / (x[b] - x[a])
+                pay = [(a, 1 - r), (b, r)]
+            for t, r in pay:
+                F[6 * nk[t]:6 * nk[t] + 3] -= P * r
 
 
 def dogrultu(a, b, e):

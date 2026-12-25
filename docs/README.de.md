@@ -52,7 +52,7 @@ Die Programmoberfläche ist derzeit nur auf Türkisch verfügbar.
 - **Stahlnachweise:** Zug, Knicken, Biegung mit Biegedrillknicken, Querkraft und kombinierte Beanspruchung nach der türkischen Stahlbaunorm (ÇYTHYE, LRFD).
 - **Verbundträger:** Optionale Bemessung gelenkig gelagerter Deckenträger mit Kopfbolzendübeln, einschließlich Bauzustand.
 - **Gebrauchstauglichkeit:** Durchbiegungsgrenzen und Stockwerksverschiebung unter Erdbeben (TBDY 4.9.1).
-- **Schrauben:** Abscheren, Lochleibung und Zug an gelenkigen Stabenden für die gewählte Festigkeitsklasse.
+- **Schrauben:** Abscheren, Lochleibung, Zug und Nettoquerschnitt an gelenkigen Stabenden für die gewählte Festigkeitsklasse.
 - **Lasthilfen:** Größte aufnehmbare Nutzlast einer Decke; SS und S1 per Koordinaten von der AFAD-Karte oder aus einem heruntergeladenen PDF-Bericht.
 - **Bericht:** PDF-Bericht sowie Ergebnistabellen als `.csv` für Excel.
 - **Projektdatei (`.fstatik`)** und **SAP2000-Export (`.s2k`)**.

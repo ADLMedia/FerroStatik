@@ -158,13 +158,15 @@ def _ara(lam, lp, lr, Mp, My):                                # Denk. 9.9, 9.40
 
 def egilme_y(e, Fy, Lb):
     """Kuvvetli eksen etrafinda tasarim moment dayanimi, Cb = 1.0. Lb: basinc basligi yanal tutulmayan boy."""
+    return min(egilme_parca(e, Fy, Lb))
+
+
+def egilme_parca(e, Fy, Lb):
+    """(yanal burulmali burkulma dayanimi Cb = 1 icin, diger sinir durumlarin en kucugu); dayanim = min(Cb * ilk, ikinci)."""
     k, q = e.k, math.sqrt(E / Fy)
-    if e.tip == "M":
-        return 0.9 * _kutu(k.h, k.b, k.tw, k.Iy, k.Wply, e.Wey, Fy)
-    if e.tip in ("RO", "RU"):
-        return 0.9 * _boru(e, Fy)
-    if e.tip == "L":
-        return 0.9 * _korniyer(k.h, k.tw, e.Wey, Fy, Lb)
+    if e.tip in ("M", "RO", "RU", "L"):                       # moment yayilisi hesaba katilmaz
+        M = 0.9 * (_kutu(k.h, k.b, k.tw, k.Iy, k.Wply, e.Wey, Fy) if e.tip == "M" else _korniyer(k.h, k.tw, e.Wey, Fy, Lb) if e.tip == "L" else _boru(e, Fy))
+        return M, M
     Mp, We = Fy * k.Wply, e.Wey
     Mp = min(Mp, 1.6 * Fy * We)
     h0 = k.h - k.tf
@@ -174,11 +176,12 @@ def egilme_y(e, Fy, Lb):
     Lp = 1.76 * e.iz * q                                                                     # Denk. 9.6a
     Lr = 1.95 * its * E / (0.7 * Fy) * math.sqrt(x + math.sqrt(x * x + 6.76 * (0.7 * Fy / E) ** 2))   # Denk. 9.6b
     if Lb <= Lp:
-        Mn = Mp
+        Ml = Mp
     elif Lb <= Lr:
-        Mn = Mp - (Mp - 0.7 * Fy * We) * (Lb - Lp) / (Lr - Lp)                               # Denk. 9.3
+        Ml = Mp - (Mp - 0.7 * Fy * We) * (Lb - Lp) / (Lr - Lp)                               # Denk. 9.3
     else:
-        Mn = min(Mp, math.pi**2 * E / (Lb / its) ** 2 * math.sqrt(1 + 0.078 * x * (Lb / its) ** 2) * We)   # Denk. 9.4, 9.5
+        Ml = math.pi**2 * E / (Lb / its) ** 2 * math.sqrt(1 + 0.078 * x * (Lb / its) ** 2) * We   # Denk. 9.4, 9.5
+    Mn = Mp
     lf = (k.b / 2 if e.tip == "I" else k.b) / k.tf
     hw = (k.h - 2 * k.tf - 2 * e.r) / k.tw
     if lf > 1.0 * q:                                                                         # Denk. 9.10
@@ -187,7 +190,7 @@ def egilme_y(e, Fy, Lb):
         Mn = min(Mn, _ara(lf, 0.38 * q, 1.0 * q, Mp, Fy * We))
     if hw > 3.76 * q:                                        # kompakt olmayan govde: guvenli tarafta elastik sinir
         Mn = min(Mn, Fy * We) if hw <= 5.70 * q else 0.0
-    return 0.9 * Mn
+    return 0.9 * Ml, 0.9 * Mn
 
 
 def egilme_z(e, Fy, Lb):

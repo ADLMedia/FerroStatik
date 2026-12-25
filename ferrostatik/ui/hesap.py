@@ -594,7 +594,8 @@ class SonucPaneli(QWidget):
         elif x:
             r = "#c0392b" if x.oran > 1 else "#b4730a" if x.oran > 0.8 else "#1d7a46"
             on = (f"<br><br><b>Doluluk: <span style='color:{r}'>{yaz(x.oran)}</span></b> (1,00 sınır)<br>{x.neden}  <span style='color:#8793a5'>{x.birlesim}</span><br>"
-                  f"Burkulma boyları: Ly {yaz(x.boy[0] / 1000)} m, Lz {yaz(x.boy[1] / 1000)} m, yanal {yaz(x.boy[2] / 1000)} m; λ = {x.lam:.0f}")
+                  f"Burkulma boyları: Ly {yaz(x.boy[0] / 1000)} m, Lz {yaz(x.boy[1] / 1000)} m, yanal {yaz(x.boy[2] / 1000)} m; λ = {x.lam:.0f}"
+                  + (f"<br>Moment dağılımı katsayısı Cb = {yaz(x.Cb)}" if x.Cb > 1.005 else ""))
             if x.D > x.oran + 0.005:
                 on += f"<br>D ile büyütülmüş depremde: {yaz(x.D)}"
             on += "".join(f"<br>⚠ {n}" for n in x.notlar)

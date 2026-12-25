@@ -15,28 +15,28 @@ class Oynak(RuntimeError):
         self.dugum = dugum
 
 
-def eksen(d, yukseklik):
-    L = float(np.linalg.norm(d))
-    x = d / L
-    z = np.asarray(yukseklik, float) - (np.asarray(yukseklik, float) @ x) * x
-    if np.linalg.norm(z) < 1e-3:
-        z = np.cross(x, [1.0, 0, 0] if abs(x[0]) < 0.9 else [0, 1.0, 0])
-    z /= np.linalg.norm(z)
-    return L, np.array([x, np.cross(z, x), z])
+def eksenler(D, Y):
+    """Butun elemanlar bir arada: boylar ve yerel eksenler (eleman, 3, 3)."""
+    L = np.linalg.norm(D, axis=1)
+    x = D / L[:, None]
+    z = Y - np.einsum("ei,ei->e", Y, x)[:, None] * x
+    kotu = np.linalg.norm(z, axis=1) < 1e-3
+    if kotu.any():
+        z[kotu] = np.cross(x[kotu], np.where(np.abs(x[kotu, :1]) < 0.9, [[1.0, 0, 0]], [[0, 1.0, 0]]))
+    z /= np.linalg.norm(z, axis=1)[:, None]
+    return L, np.stack([x, np.cross(z, x), z], 1)
 
 
-def rijitlik(A, Iy, Iz, It, L, P=0.0, f=1.0):
-    """P: eksenel kuvvet (cekme +), ikinci mertebe etkisi. f: rijitlik carpani."""
-    k = np.zeros((12, 12))
+def rijitlikler(A, Iy, Iz, It, L, P, f=1.0):
+    """Yerel rijitlik matrisleri (eleman, 12, 12). P: eksenel kuvvet (cekme +), ikinci mertebe etkisi. f: rijitlik carpani."""
+    k = np.zeros((len(L), 12, 12))
     for i, j, v in ((0, 6, f * E_ * A / L), (3, 9, f * G_ * It / L)):
-        k[i, i] += v; k[j, j] += v; k[i, j] -= v; k[j, i] -= v
+        k[:, i, i] += v; k[:, j, j] += v; k[:, i, j] -= v; k[:, j, i] -= v
     for I, ix, s in ((Iz, (1, 5, 7, 11), 1), (Iy, (2, 4, 8, 10), -1)):
-        a, b, c = 12 * E_ * I / L**3 * f, 6 * E_ * I / L**2 * s * f, 2 * E_ * I / L * f
-        m = np.array([[a, b, -a, b], [b, 2 * c, -b, c], [-a, -b, a, -b], [b, c, -b, 2 * c]])
-        if P:
-            t = s * L / 10
-            m += P / L * np.array([[1.2, t, -1.2, t], [t, 2 * L * L / 15, -t, -L * L / 30], [-1.2, -t, 1.2, -t], [t, -L * L / 30, -t, 2 * L * L / 15]])
-        k[np.ix_(ix, ix)] += m
+        a, b, c = 12 * E_ * I / L**3 * f + 1.2 * P / L, s * (6 * E_ * I / L**2 * f + P / 10), 2 * E_ * I / L * f
+        u, v = 2 * c + 2 * P * L / 15, c - P * L / 30
+        m = np.array([[a, b, -a, b], [b, u, -b, v], [-a, -b, a, -b], [b, v, -b, u]])
+        k[:, np.array(ix)[:, None], np.array(ix)] += m.transpose(2, 0, 1)
     return k
 
 
@@ -61,26 +61,34 @@ class Cerceve:
     def hazirla(self, P=None, f=1.0):
         """Rijitligi kurar ve carpanlara ayirir. P: eleman eksenel kuvvetleri (cekme +)."""
         n, m = len(self.X), len(self.el)
-        self.L, self.dof = np.zeros(m), np.zeros((m, 12), int)
-        self.T, self.R3 = np.zeros((m, 12, 12)), np.zeros((m, 3, 3))
-        self.KT, self.PW = np.zeros((m, 12, 12)), np.zeros((m, 12, 3))
-        for q, (i, j, k, y, r) in enumerate(self.el):
-            L, R = eksen(self.X[j] - self.X[i], y)
-            kl = rijitlik(k.A, k.Iy, k.Iz, k.It, L, 0.0 if P is None else float(P[q]), f)
-            w = np.zeros((12, 3))                            # yerel yayili yuk -> dugum yukleri
-            w[0, 0] = w[6, 0] = w[1, 1] = w[7, 1] = w[2, 2] = w[8, 2] = L / 2
-            w[5, 1], w[11, 1], w[4, 2], w[10, 2] = L * L / 12, -L * L / 12, -L * L / 12, L * L / 12
-            if r:
-                r, o = list(r), [q_ for q_ in range(12) if q_ not in r]
-                S = np.linalg.solve(kl[np.ix_(r, r)], np.c_[kl[np.ix_(r, o)], w[r]])
-                kk, ww = np.zeros((12, 12)), np.zeros((12, 3))
-                kk[np.ix_(o, o)] = kl[np.ix_(o, o)] - kl[np.ix_(o, r)] @ S[:, :len(o)]
-                ww[o] = w[o] - kl[np.ix_(o, r)] @ S[:, len(o):]
-                kl, w = kk, ww
-            T = np.kron(np.eye(4), R)
-            self.L[q], self.R3[q], self.T[q] = L, R, T
-            self.dof[q] = np.r_[6 * i:6 * i + 6, 6 * j:6 * j + 6]
-            self.KT[q], self.PW[q] = kl @ T, w @ R
+        i, j = (np.array([e[u] for e in self.el], int) for u in (0, 1))
+        L, self.R3 = eksenler(self.X[j] - self.X[i], np.array([e[3] for e in self.el], float))
+        self.L = L
+        self.dof = np.c_[6 * i[:, None] + np.arange(6), 6 * j[:, None] + np.arange(6)]
+        self.T = np.zeros((m, 12, 12))
+        for u in range(0, 12, 3):
+            self.T[:, u:u + 3, u:u + 3] = self.R3
+        A, Iy, Iz, It = np.array([(e[2].A, e[2].Iy, e[2].Iz, e[2].It) for e in self.el], float).T
+        kl = rijitlikler(A, Iy, Iz, It, L, np.zeros(m) if P is None else np.asarray(P, float), f)
+        w = np.zeros((m, 12, 3))                             # yerel yayili yuk -> dugum yukleri
+        for a, b in ((0, 0), (6, 0), (1, 1), (7, 1), (2, 2), (8, 2)):
+            w[:, a, b] = L / 2
+        w[:, 5, 1] = w[:, 10, 2] = L * L / 12
+        w[:, 11, 1] = w[:, 4, 2] = -L * L / 12
+        grup = {}
+        for q, e in enumerate(self.el):
+            if e[4]:
+                grup.setdefault(e[4], []).append(q)
+        for r, g in grup.items():                            # mafsalli uclar: serbestlik elenir
+            r, o, g = np.array(r), np.array([q for q in range(12) if q not in r]), np.array(g)
+            al = lambda M, a, b: M[g[:, None, None], a[:, None], b]
+            S = np.linalg.solve(al(kl, r, r), np.concatenate([al(kl, r, o), w[g[:, None], r]], 2))
+            kr = al(kl, o, r)
+            kk, ww = np.zeros((len(g), 12, 12)), np.zeros((len(g), 12, 3))
+            kk[:, o[:, None], o] = al(kl, o, o) - kr @ S[:, :, :len(o)]
+            ww[:, o] = w[g[:, None], o] - kr @ S[:, :, len(o):]
+            kl[g], w[g] = kk, ww
+        self.KT, self.PW = kl @ self.T, w @ self.R3
         Kg = np.einsum("eki,ekj->eij", self.T, self.KT)
         self.K = sp.csc_matrix((Kg.ravel(), (np.repeat(self.dof, 12, 1).ravel(), np.tile(self.dof, (1, 12)).ravel())), (6 * n, 6 * n))
         self.B = self._donusum(n)
@@ -156,15 +164,16 @@ class Cerceve:
         return a
 
     def _donusum(self, n):
-        # kol gruplari: her grupta bir ana dugum; mesnetli dugum varsa ana odur
+        # kol gruplari: her grupta bir ana dugum; mesnetli, yoksa diyaframdaki dugum ana olur
         ust = self._ust = list(range(n))
         ms = {d // 6 for d in self.sabit}
+        dy = {q for g in self.diyafram for q in g}            # doseme kendi dugumunden baglansin: grubun ana dugumu o olur
         for a, b in self.kol:
             a, b = self._bul(a), self._bul(b)
             if a != b:
                 if a in ms and b in ms:
                     raise ValueError("Bir rijit düğüm grubunda iki mesnet var; mesnet seçimini kontrol edin.")
-                if b in ms:
+                if b in ms or b in dy and a not in ms | dy:
                     a, b = b, a
                 ust[b] = a
 
@@ -197,9 +206,10 @@ class Cerceve:
                     serbest[[6 * q, 6 * q + 1, 6 * q + 5]] = False
         return B[:, np.flatnonzero(serbest)].tocsc()
 
-    def modlar(self, m, hedef=0.95, enfazla=240):
+    def modlar(self, m, hedef=0.95, enfazla=240, enaz=120):
         """Yuke bagli Ritz vektorleriyle modlar (yalniz yatay kutle, TBDY 4.5.9.1). m: dugum kutlesi.
 
+        enaz: kutle katilimi %95'i daha 20-40 modda gecer ama ic kuvvetler o zaman %7'ye kadar sapar; 120'de fark %0.1 altinda (400 modla denendi).
         Yerel titresimlerle (asik vb.) ugrasmadan yatay kutleyi toplar. Donus: T, mod sekli, katilim carpani (2,mod), kutle orani (2,mod)
         """
         n = len(self.X)
@@ -234,7 +244,7 @@ class Cerceve:
             Q = V @ z
             g = np.asarray(Lr.T @ Q)
             oran = g**2 / np.maximum(top[:, None], 1e-30)
-            if min(oran.sum(1)) >= hedef and V.shape[1] >= 40 or V.shape[1] >= enfazla or not yeni:
+            if min(oran.sum(1)) >= hedef and V.shape[1] >= enaz or V.shape[1] >= enfazla or not yeni:
                 break
         return 2 * np.pi / np.sqrt(w2), self.B @ Q, g, oran
 

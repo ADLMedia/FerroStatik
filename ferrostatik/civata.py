@@ -1,4 +1,4 @@
-"""Mafsalli cubuk uclarindaki civatalar: kesme, delik ezilmesi ve cekme (CYTHYE 13.3). N, mm.
+"""Mafsalli cubuk uclarindaki civatalar: kesme, delik ezilmesi ve cekme (CYTHYE 13.3); delikli cubukta net kesit (7.2.2). N, mm.
 
 Moment aktaran alin levhalari, levhalarin kendisi, kaynaklar ve kaldirma (prying) etkisi kapsam disidir.
 """
@@ -65,6 +65,27 @@ def _parca(h, i, c, d, pos, v):
                 l.append(min(float(p @ v) - a, b - float(p @ v)))
     l = min(l) if l else None
     return t, Fu, l if l and l > 0 else None, float((z.min() + z.max()) / 2 - pos[0] @ d)
+
+
+def net_kesit(e, Fu, d0, pos, eksen, d, basliktan):
+    """Delikli cubuk ucunun tasarim kopma dayanimi, Denk. 7.3: 0.75 Fu U An. pos: delikler, eksen: cubuk, d: civata dogrultusu."""
+    k, y = e.k, np.cross(eksen, d)
+    s, g = np.array([[p @ eksen, p @ y] for p in pos]).T
+    sira = max(int((np.abs(s - v) < 1.5 * d0).sum()) for v in s)   # kirilma cizgisindeki delikler; sasirtmali olanlar da ayni cizgide sayilir
+    t = k.tf if basliktan else k.tw
+    An = k.A - sira * (d0 + 2) * t                            # Denk. 5.3, de = dh + 2
+    boy, kuvvet = float(np.ptp(s)), max(int((np.abs(g - v) < 5).sum()) for v in g)   # kuvvet dogrultusunda bir siradaki civata
+    if e.tip == "L":
+        kol, x = (k.b, k.h - k.Iy / e.Wey) if basliktan else (k.h, k.b - k.Iz / e.Wez)
+        U = max(kol * t / k.A, 0.8 if kuvvet >= 4 else 0.6 if kuvvet >= 2 else 0.0)   # Tablo 7.1, 8
+    elif basliktan:                                           # tek basliktan bagli: yalniz o basligin alani
+        x, U = k.h / 2, k.b * k.tf / k.A
+    else:
+        x = k.b / 4 if e.tip == "I" else k.b - k.Iz / e.Wez
+        U = max((k.h - 2 * k.tf) * k.tw / k.A, 0.7 if e.tip == "I" and kuvvet >= 4 else 0.0)   # Tablo 7.1, 7
+    if boy > 0:
+        U = max(U, 1 - x / boy)                               # Tablo 7.1, 2
+    return 0.75 * Fu * min(U, 1.0) * max(An, 0.0)
 
 
 def _gruplar(M, h):
@@ -185,10 +206,16 @@ def civatalar(M, h, s, sinif, dis_disarida=False):
         ks, cz = 0.75 * Fnv * az * nsp * Ab, 0.75 * max(ez, 1e-3)
         frv = Rb / (nsp * Ab)
         Ft = np.clip(1.3 * Fnt - Fnt / (0.75 * Fnv) * frv, 0.3 * Fnt, Fnt)   # 13.3.10; kesme sinirinda 0.3 Fnt
-        R = np.stack([Rb / ks, Rb / cz, T / (0.75 * Ft * Ab)])
+        net, Fu = np.inf, _FU.get(celik.akma(c.malzeme, 10))
+        if not alin and e.tip in ("I", "U", "L") and Fu and i in L[0][0]["parts"]:
+            net = max(net_kesit(e, Fu, d0, pos, c.yon, d, abs(d @ c.yerel) > 0.7), 1e-3)
+        Nk = np.maximum(Nt + en[0], 0)
+        if i in capraz:
+            Nk = np.minimum(Nk, N)
+        R = np.stack([Rb / ks, Rb / cz, T / (0.75 * Ft * Ab), Nk / net])
         R[2] = np.where(T < 100, 0, R[2])
         t, b = np.unravel_index(int(R.argmax()), R.shape)
-        out.append(Civata(i, k, n, cap, float(R[t, b]), ("Cıvata kesmesi", "Delik ezilmesi", "Cıvata çekmesi")[t], s.birlesim[b][0] + (" (E×D)" if dep[b] and s.deprem else ""),
-                          float(np.sign(Nt[b]) or 1) * float(N[b]) / 1e3, float(np.hypot(Vy[b], Vz[b])) / 1e3, min(ks, cz) / 1e3, tuple(o)))
+        out.append(Civata(i, k, n, cap, float(R[t, b]), ("Cıvata kesmesi", "Delik ezilmesi", "Cıvata çekmesi", "Delikli kesitte kopma")[t], s.birlesim[b][0] + (" (E×D)" if dep[b] and s.deprem else ""),
+                          float(np.sign(Nt[b]) or 1) * float(N[b]) / 1e3, float(np.hypot(Vy[b], Vz[b])) / 1e3, (net / n if t == 3 else min(ks, cz)) / 1e3, tuple(o)))
     out.sort(key=lambda x: -x.oran)
     return out, say

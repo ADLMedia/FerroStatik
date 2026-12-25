@@ -68,7 +68,7 @@ flowchart LR
 | **Member checks** | Tension, flexural and torsional buckling, bending with lateral-torsional buckling, shear and combined forces to the Turkish steel code (ÇYTHYE, LRFD), using the direct analysis method with reduced stiffness and notional loads. Buckling lengths are found from the model and can be overridden. |
 | **Composite beams** | Optional shear-stud design of simply supported floor beams: partial interaction, detailing rules and the bare-steel construction stage. |
 | **Serviceability** | Vertical deflection limits, seismic storey drift (TBDY 4.9.1) and wind sway for information. |
-| **Bolts** | Shear, bearing and tension at pinned member ends for a user-selected bolt class, with overstrength-amplified seismic forces. |
+| **Bolts** | Shear, bearing, tension and net-section rupture at pinned member ends for a user-selected bolt class, with overstrength-amplified seismic forces. |
 | **Load helpers** | Finds the largest live load a floor can carry and gets SS / S1 from the AFAD hazard map by coordinates or from a downloaded PDF report. |
 | **Report** | PDF report with 3D image, loads, results and assumptions; result tables as `.csv` for Excel. |
 | **3D view** | Solid and analytical model, utilisation colours, deformed shapes, mode shapes, load arrows. |
@@ -94,7 +94,7 @@ flowchart LR
 
 ## Scope and Limits
 
-Not checked yet: welds, connection plates, moment end plates, base plates, anchors, footings and the TBDY Chapter 9 detailing rules. Cold-formed C/Z sections are analysed but reported as "not checked". Haunches are included in the analysis and checks. Bolt-hole deductions, member torsion and roof diaphragm action are not taken into account. The seismic load case and haunches are not included in the SAP2000 export. The full list is in the [User Guide](docs/USER_GUIDE.md).
+Not checked yet: welds, connection plates, moment end plates, base plates, anchors, footings and the TBDY Chapter 9 detailing rules. Cold-formed C/Z sections are analysed but reported as "not checked". Haunches are included in the analysis and checks. Bolt holes in bending flanges, member torsion and roof diaphragm action are not taken into account. The seismic load case is not included in the SAP2000 export. The full list is in the [User Guide](docs/USER_GUIDE.md).
 
 ---
 

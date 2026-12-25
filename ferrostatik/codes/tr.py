@@ -72,6 +72,13 @@ def cpe_cati(egim):
     return float(np.interp(egim, (5, 15, 30), (-0.6, -0.3, -0.2))), float(np.interp(egim, (5, 15), (-0.6, -0.4)))
 
 
+def cpe_cati_bastirma(egim):
+    """(ruzgar alan yamac, arka yamac, mahyaya paralel ruzgarda cati): catiyi asagi bastiran durum. Cizelge 7.2 (I bolgesi), 7.4a (H, I), 7.4b."""
+    if egim < 5:
+        return 0.2, 0.2, 0.2
+    return float(np.interp(egim, (5, 15, 30, 45, 60), (0.0, 0.2, 0.4, 0.6, 0.7))), float(np.interp(egim, (5, 15), (0.2, 0.0))), 0.0
+
+
 CPI = (0.2, -0.3)                                             # 7.2.9(6) Not 2
 
 
@@ -81,7 +88,7 @@ def birlesimler(var, SDS=0.0):
     Donus: [(ad, {durum: katsayi}, deprem)]; deprem: 0 yok, 1: Ex + 0.3Ey, 2: 0.3Ex + Ey (TBDY Denk. 4.9, iki ayri birlesim)
     """
     cati = [c for c in ("S", "Qr") if c in var] or [None]
-    rz = [w for w in ("W+X", "W-X", "W+Y", "W-Y") if w in var]
+    rz = [w for w in ("W+X", "W-X", "W+Y", "W-Y", "W+Xb", "W-Xb", "W+Yb", "W-Yb") if w in var]
     out = []
 
     def ekle(ad, k, e=0):
@@ -91,7 +98,9 @@ def birlesimler(var, SDS=0.0):
 
     def ruzgarli(ad, k, c):
         for w in rz:
-            for i in CPI if "Wi" in var else (0,):
+            if w[-1] == "b" and k["G"] < 1:                   # catiyi bastiran ruzgar kaldirma birlesiminde elverissiz degil
+                continue
+            for i in (0,) if "Wi" not in var else CPI[1:] if w[-1] == "b" else CPI:   # bastirmayla yalniz ic emme elverissiz
                 ekle(f"{ad} + {c}{w}" + (f" (iç {i:+})" if i else ""), {**k, w: c, "Wi": c * i})
     ekle("1.4G", {"G": 1.4})
     for c in cati:
