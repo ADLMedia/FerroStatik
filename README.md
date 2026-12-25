@@ -89,7 +89,7 @@ flowchart LR
 
 ## Scope and Limits
 
-Not checked yet: connections, base plates, anchors, footings, storey drift and the TBDY Chapter 9 detailing rules. Cold-formed C/Z sections are analysed but reported as "not checked". Haunches, bolt-hole deductions and member torsion are not taken into account. The seismic load case is not included in the SAP2000 export. The full list is in the [User Guide](docs/USER_GUIDE.md).
+Not checked yet: connections, base plates, anchors, footings, storey drift and the TBDY Chapter 9 detailing rules. Cold-formed C/Z sections are analysed but reported as "not checked". Haunches are included in the analysis and checks. Bolt-hole deductions, member torsion, composite action and roof diaphragm action are not taken into account. The seismic load case and haunches are not included in the SAP2000 export. The full list is in the [User Guide](docs/USER_GUIDE.md).
 
 ---
 

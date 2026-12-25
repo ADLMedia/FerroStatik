@@ -5,6 +5,8 @@ import unittest
 
 import numpy as np
 
+from ferrostatik.model import guse
+from ferrostatik.solver.kesit import Kesit
 from ferrostatik import analiz as an
 from ferrostatik.codes import celik
 from ferrostatik.model.kur import kur
@@ -150,6 +152,42 @@ class Portal(unittest.TestCase):
         self.assertIsNone(T["b"].oran)
         self.assertIn("XYZ", T["b"].neden)
 
+class Guse(unittest.TestCase):
+    """HEB220 ucunda PL8 govde + PL12*160 baslikli, 332 mm'den 0'a inen guse."""
+
+    def kur(self, baslik=True):
+        from types import SimpleNamespace as N
+        c = N(id="k", a=np.array([100.0, 50, 3000]), yon=np.array([1.0, 0, 0]), yerel=np.array([0, 0, 1.0]), L=6000.0, tur="kiris", profil="P")
+
+        def levha(ks, y):                                    # ks: xz duzleminde cokgen, y: yari genislik
+            on, ar = ([[100 + u, 50 + v, 3000 + w] for u, w in ks] for v in (y, -y))
+            return {"m": "S235JR", "main": "k", "f": [[on], [ar]]}
+        P = {"k": {"m": "S235JR", "main": "k", "f": []}, "g": levha([(20, -110), (740, -110), (20, -430)], 4)}
+        if baslik:
+            P["b"] = levha([(20, -430), (740, -110), (740, -123), (20, -443)], 80)
+        return c, guse.guseler(N(cubuklar={"k": c}), N(parts=P, welds=[], secs={"P": {"type": "I", "HEIGHT": 220, "WIDTH": 220}}))
+
+    def test_bulma(self):
+        c, G = self.kur()
+        g, = G["k"]
+        self.assertEqual((g.yon, g.tw, g.b), (-1, 8.0, 160.0))
+        self.assertAlmostEqual(g.t, 12, delta=0.5)
+        self.assertAlmostEqual(g.derinlik(0), 332.6, delta=2)   # alin levhasi boslugunda da surer
+        self.assertEqual(g.derinlik(1000), 0)
+        self.assertEqual(self.kur(baslik=False)[1], {})      # yalniz berkitme levhasi guse degil
+
+    def test_dayanim(self):
+        """Paralel eksen ve alan esitligiyle elle: IPB220 + 320x8 + 160x12."""
+        k = Kesit(9100, 8.091e7, 2.843e7, 7.66e5, 8.27e5, 3.94e5, 220, 220, 9.5, 16)
+        g = guse.Guse(np.array([0.0, 700]), np.array([332.0, 0]), -1, 8.0, 160.0, 12.0, "S235JR")
+        I, W = guse.kesit(k, g, 0)
+        o = (2560 * 270 + 1920 * 436) / (9100 + 2560 + 1920)
+        el = 8.091e7 + 9100 * o**2 + 8 * 320**3 / 12 + 2560 * (270 - o) ** 2 + 160 * 12**3 / 12 + 1920 * (436 - o) ** 2
+        self.assertAlmostEqual(I / el, 1, delta=1e-6)
+        self.assertAlmostEqual(W / (el / (442 - o)), 1, delta=1e-6)
+        self.assertGreater(guse.plastik(k, g, 0), W)
+        self.assertAlmostEqual(guse.plastik(k, guse.Guse(g.x, g.d, -1, 1e-9, 1e-9, 12.0, "S235JR"), 0) / k.Wply, 1, delta=0.02)
+        self.assertEqual(guse.kesit(k, g, 900)[0], k.Iy)
 
 if __name__ == "__main__":
     unittest.main()

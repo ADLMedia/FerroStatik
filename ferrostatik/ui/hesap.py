@@ -443,7 +443,7 @@ class SonucPaneli(QWidget):
         for k, s in sorted(n.items(), key=lambda q: -q[1]):
             m += f"<br>• Bakılmayan {s} çubuk: {k}"
         m += ("<br>• Rijitlikler 0,80 ile azaltıldı, ön kusur için düşey yükün binde 2'si yatay verildi (genel analiz yöntemi, K = 1). Burkulma boyları modeldeki bağlantılardan bulundu; yanlış olanı parçaya tıklayıp düzeltin."
-              "<br>• Delik kaybı, guse (haunch) katkısı, burulma ve moment dağılımının olumlu etkisi (Cb) hesaba katılmadı. Boru ve kutularda et kalınlığı 0,93 ile çarpıldı.")
+              "<br>• Kiriş ucundaki guseler (haunch) rijitlik ve dayanıma katıldı. Delik kaybı, burulma, betonla kompozit çalışma, çatı kaplamasının diyafram etkisi ve moment dağılımının olumlu etkisi (Cb) hesaba katılmadı. Boru ve kutularda et kalınlığı 0,93 ile çarpıldı.")
         return m + "<br><br>"
 
     def _ozet(self, s, M):

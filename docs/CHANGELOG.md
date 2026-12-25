@@ -2,6 +2,15 @@
 
 Bu dosya **FerroStatik** projesindeki önemli değişiklikleri [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) ve [Semantic Versioning](https://semver.org/) standartlarına uygun olarak belgeler.
 
+## [Unreleased]
+
+### Eklenenler (Added)
+- **Guse (haunch):** Kiriş ve makas uçlarındaki guseler Tekla modelinden bulunur; rijitliğe ve eğilme dayanımına katılır.
+- Betonlu döşeme altında sınırı aşan kirişlerde kompozit çalışmanın sayılmadığı yazılır.
+
+### Düzeltmeler (Fixed)
+- Guseli kiriş ve makaslar ile bağlandıkları kolonlarda doluluk oranı olduğundan yüksek çıkıyordu.
+
 ## [0.3.0] - 2026-12-25
 
 Geliştirme sürümü; kurulum dosyası yayınlanmadı. Ön hesap aracıdır; resmi statik hesabın yerine geçmez.

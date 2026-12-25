@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from .codes import celik
+from .model import guse
 
 KISA = 400.0                                                 # mm; daha kisa cubuk birlesim parcasidir
 SIRA = {"kolon": 5, "makas": 4, "kiris": 4, "boru": 3, "dikme": 3, "capraz": 2, "asik": 1, "kusak": 1}   # tasiyan > tasinan
@@ -203,14 +204,33 @@ def tahkik(M, h, s, boylar=None):
     org = np.array([bool(b) and b[1] for b in bilgi])
     # egilme: + moment ust basligi (yerel z) basinca calistirir
     Yp, Yn = _uc_moment(f, w[:, 2], x0, x1, 2, 4, 1)
+    ham_uc = lambda k: np.maximum(ek[:, k], ek[:, k + 6])
+    Yp, Yn = np.maximum(Yp + ham_uc(4), 0), np.maximum(-Yn + ham_uc(4), 0)
+    gp, gn = np.ones_like(Yp), np.ones_like(Yn)               # guse: o noktadaki dayanim / yalin profil dayanimi
+    for q, (i, a, _) in enumerate(C.meta):
+        G = getattr(M, "guse", {}).get(i)
+        if not G or not bilgi[q]:
+            continue
+        e, Fy = ks[M.cubuklar[i].profil][0], celik.akma(M.cubuklar[i].malzeme, 10)
+        x = np.linspace(x0[q], x1[q], 13)
+        kat = [guse.katsayi(e, G, a + v, Fy, celik.akma) for v in x]
+        if max(kat) <= 1:
+            continue
+        for yer, (Y, g) in enumerate(((Yp, gp), (Yn, gn))):
+            en = np.full(Y.shape[1], -1.0)
+            for j in range(12):
+                m_ = _uc_moment(f[q:q + 1], w[q:q + 1, 2], x[j:j + 1], x[j + 1:j + 2], 2, 4, 1)[yer][0]
+                t = x[j:j + 2] / C.L[q]                       # deprem zarfi uclar arasinda dogrusal (guvenli taraf)
+                v = np.maximum((m_ if yer == 0 else -m_) + (ek[q, 4] * (1 - t[:, None]) + ek[q, 10] * t[:, None]).max(0), 0)
+                k_ = min(kat[j], kat[j + 1])
+                yeni = v / k_ > en
+                en, Y[q], g[q] = np.where(yeni, v / k_, en), np.where(yeni, v, Y[q]), np.where(yeni, k_, g[q])
     Zp, Zn = _uc_moment(f, w[:, 1], x0, x1, 1, 5, -1)
-    uc = lambda k: np.maximum(ek[:, k], ek[:, k + 6])
-    Yp, Yn = np.maximum(Yp + uc(4), 0), np.maximum(-Yn + uc(4), 0)
-    Mz = np.maximum(Zp, -Zn) + uc(5)
+    Mz = np.maximum(Zp, -Zn) + ham_uc(5)
     Nb = np.maximum(np.maximum(f[:, 0] + ek[:, 0], -f[:, 6] + ek[:, 6]), 0)
     Nc = np.maximum(np.maximum(-f[:, 0] + ek[:, 0], f[:, 6] + ek[:, 6]), 0)
     p = lambda k: P[:, k][:, None]
-    My = np.maximum(Yp / p(2), Yn / p(3))
+    My = np.maximum(Yp / gp / p(2), Yn / gn / p(3))
     m = np.where(org[:, None], 0.0, My + Mz / p(4))           # orgu korniyeri: dismerkezlik etkin narinlikte (8.3)
 
     def etki(a):                                              # Denk. 11.1; korniyerde Denk. 11.3
@@ -228,7 +248,7 @@ def tahkik(M, h, s, boylar=None):
             continue
         t, k = np.unravel_index(int(R[:, q].argmax()), R[:, q].shape)
         tip, orgu, lam, (Ly, Lz, Lu, La) = bilgi[q]
-        ust = Yp[q, k] / P[q, 2] >= Yn[q, k] / P[q, 3]
+        ust = Yp[q, k] / gp[q, k] / P[q, 2] >= Yn[q, k] / gn[q, k] / P[q, 3]
         a = (Nb if t == 0 else Nc)[q, k] / P[q, min(t, 1)]
         if t == 2:
             ad = "Kesme"
@@ -236,8 +256,8 @@ def tahkik(M, h, s, boylar=None):
             e = float(m[q, k])
             eks = "Basınç (burkulma)" if t == 0 else "Çekme"
             ad = eks if a >= 3 * e else ("Eğilme" if a < 0.05 else eks + " + eğilme")
-        x = Tahkik(float(en[q]), ad, s.birlesim[k][0], lam, (Ly, Lz, Lu if ust else La), float((Nb if t == 0 else -Nc)[q, k]) / 1e3, float(max(Yp[q, k], Yn[q, k])) / 1e6,
-                   float(Mz[q, k]) / 1e6, float(P[q, min(t, 1)]) / 1e3, float(P[q, 2 if ust else 3]) / 1e6, max(float(salt[q]), out[i].cekme if i in out else 0.0))
+        x = Tahkik(float(en[q]), ad, s.birlesim[k][0], lam, (Ly, Lz, Lu if ust else La), float((Nb if t == 0 else -Nc)[q, k]) / 1e3, float((Yp if ust else Yn)[q, k]) / 1e6,
+                   float(Mz[q, k]) / 1e6, float(P[q, min(t, 1)]) / 1e3, float(P[q, 2 if ust else 3] * (gp if ust else gn)[q, k]) / 1e6, max(float(salt[q]), out[i].cekme if i in out else 0.0))
         out[i] = x
     for c in M.cubuklar.values():
         if c.id not in out:
@@ -255,6 +275,10 @@ def tahkik(M, h, s, boylar=None):
             x.notlar.append(f"Basınç alıyor ama çok narin (λ = {bas[i]:.0f}, sınır 200).")
         if i in B.capraz and x.oran > 1 and x.neden.startswith("Basınç"):
             x.notlar.append(f"Basınçta burkulan çapraz. Yalnız çekmeye çalışacaksa yükün tamamı karşı çapraza kalır; çekme oranı bugünkü modelde {x.cekme:.2f}, yaklaşık iki katına çıkar.")
+        if getattr(M, "guse", {}).get(i):
+            x.notlar.append("Uçtaki guse hesaba katıldı.")
+        if x.oran > 1 and i in s.ust_tutulu and M.cubuklar[i].tur == "kiris":
+            x.notlar.append("Çelik profil tek başına alındı. Betonla birlikte (kompozit) çalışma sayılmadı; bunun için kirişe kayma çivisi (stud) gerekir.")
         if boylar.get(i):
             x.notlar.append("Burkulma boyunu siz girdiniz.")
     return out

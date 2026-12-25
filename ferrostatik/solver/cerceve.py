@@ -299,6 +299,9 @@ def _donen_dugumler(M):
 
 def modelden(M, h):
     """Hesap modelinden cerceve + kendi agirligi yuk vektoru. C.meta: (cubuk id, s, t)."""
+    from dataclasses import replace
+
+    from ..model import guse
     from .kesit import kesit, tamamla
     kaba = tamamla(h, M.cubuklar)
     ks = {p: kesit(s) for p, s in h.secs.items()}
@@ -306,6 +309,7 @@ def modelden(M, h):
     C.meta, C.ks = [], ks
     C.kaba = sorted(kaba & {c.profil for c in M.cubuklar.values()})
     sabit = _donen_dugumler(M)
+    M.guse = guse.guseler(M, h)
     for c in M.cubuklar.values():
         if c.id in M.bagsiz:
             continue
@@ -318,7 +322,8 @@ def modelden(M, h):
                 sb += [4, 5]
             if q == n - 2 and c.uc[1] == "mafsal" and (c.id, 1) not in sabit:
                 sb += [10, 11]
-            C.eleman(i, j, ks[c.profil], c.yerel, sb)
+            k, G = ks[c.profil], M.guse.get(c.id)
+            C.eleman(i, j, replace(k, Iy=guse.eleman_ataleti(k, G, s, t)) if G else k, c.yerel, sb)
             C.meta.append((c.id, s, t))
     bos = {n for i in M.bagsiz for _, n in M.cubuklar[i].dugum}
     C.kol = [k for k in M.kollar if not bos & set(k)]

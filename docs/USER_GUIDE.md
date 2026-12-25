@@ -39,7 +39,8 @@ Program tutulma noktalarını modeldeki bağlantılardan bulur. Yanlış bulunan
 - Birleşimler, taban plakaları, ankrajlar ve temeller
 - TBDY Bölüm 9 koşulları ve göreli kat ötelemesi
 - Soğuk şekillendirilmiş C/Z profillerin kesit kontrolü
-- Guse (haunch) katkısı; guseli makaslarda oran gerçekte olduğundan yüksek çıkabilir
+- Kirişlerin betonla birlikte (kompozit) çalışması ve çatı kaplamasının diyafram etkisi
+- Guselerin SAP2000 dosyasına aktarımı (programın kendi hesabında guse vardır)
 - Cıvata deliği kaybı ve çubuk burulması
 - Moment dağılımının olumlu etkisi (`Cb = 1` alınır)
 - Yalnız çekmeye çalışan çaprazlar basınçta da çalışır kabul edilir; ilgili çubukta uyarı yazılır
