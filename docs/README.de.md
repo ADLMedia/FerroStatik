@@ -13,7 +13,6 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/ADLMedia/FerroStatik/releases/latest"><img src="https://img.shields.io/github/v/release/ADLMedia/FerroStatik?style=flat-square&color=0B4F8A" alt="Latest Release" /></a>
   <a href="https://github.com/ADLMedia/FerroStatik/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/ADLMedia/FerroStatik/ci.yml?style=flat-square&label=CI" alt="CI" /></a>
   <img src="https://img.shields.io/badge/Tekla%20Structures-19.0%20%7C%202023%20%7C%202025%20%7C%202026-1E3A8A?style=flat-square" alt="Tekla 19.0, 2023, 2025, 2026" />
   <img src="https://img.shields.io/badge/Oberfl%C3%A4che-T%C3%BCrkisch-0E7490?style=flat-square" alt="Oberfläche: Türkisch" />
@@ -27,11 +26,18 @@
 > [!IMPORTANT]
 > FerroStatik dient der **Vorbemessung** und ersetzt keine offizielle statische Berechnung. Alle Ergebnisse sind vom verantwortlichen Tragwerksplaner zu prüfen und freizugeben.
 
-## Installation
+## Erste Schritte
 
-1. **`FerroStatik_Setup_vX.Y.Z.exe`** von der Seite [**Neueste Version**](https://github.com/ADLMedia/FerroStatik/releases/latest) herunterladen.
-2. Setup starten und auf **Kur** (Installieren) klicken. Weder Python noch Administratorrechte sind erforderlich.
-3. Bei geöffnetem Tekla-Modell **Tekla'dan çek** (Aus Tekla laden) wählen oder über **Aç** (Öffnen) die mitgelieferte Beispielhalle laden.
+FerroStatik befindet sich in Entwicklung, **ein Installationsprogramm wird noch nicht veröffentlicht**. Start aus dem Quellcode mit Python 3.11 oder neuer:
+
+```powershell
+git clone https://github.com/ADLMedia/FerroStatik.git
+cd FerroStatik
+pip install -r requirements.txt
+python -m ferrostatik
+```
+
+Bei geöffnetem Tekla-Modell **Tekla'dan çek** (Aus Tekla laden) wählen oder über **Aç** (Öffnen) die mitgelieferte Beispielhalle laden.
 
 Die Programmoberfläche ist derzeit nur auf Türkisch verfügbar.
 

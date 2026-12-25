@@ -13,7 +13,6 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/ADLMedia/FerroStatik/releases/latest"><img src="https://img.shields.io/github/v/release/ADLMedia/FerroStatik?style=flat-square&color=0B4F8A" alt="Latest Release" /></a>
   <a href="https://github.com/ADLMedia/FerroStatik/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/ADLMedia/FerroStatik/ci.yml?style=flat-square&label=CI" alt="CI" /></a>
   <img src="https://img.shields.io/badge/Tekla%20Structures-19.0%20%7C%202023%20%7C%202025%20%7C%202026-1E3A8A?style=flat-square" alt="Tekla 19.0, 2023, 2025, 2026" />
   <img src="https://img.shields.io/badge/UI-Turkish-0E7490?style=flat-square" alt="UI language: Turkish" />
@@ -27,11 +26,18 @@
 > [!IMPORTANT]
 > FerroStatik is a **preliminary design aid**. It does not replace the official structural calculation. Every result must be reviewed and approved by the responsible structural engineer.
 
-## Installation
+## Getting Started
 
-1. Download **`FerroStatik_Setup_vX.Y.Z.exe`** from the [**Latest Release**](https://github.com/ADLMedia/FerroStatik/releases/latest) page.
-2. Run the setup and click **Kur** (Install). No Python or administrator privileges required.
-3. Start FerroStatik with your Tekla model open and click **Tekla'dan çek** (Pull from Tekla), or open the bundled sample hangar from **Aç** (Open) to try it without Tekla.
+FerroStatik is in active development and **no installer is published yet**. Run it from source with Python 3.11 or newer (tested on 3.13):
+
+```powershell
+git clone https://github.com/ADLMedia/FerroStatik.git
+cd FerroStatik
+pip install -r requirements.txt
+python -m ferrostatik
+```
+
+Open your Tekla model and click **Tekla'dan çek** (Pull from Tekla), or choose the bundled sample hangar from **Aç** (Open) to try it without Tekla.
 
 The user interface is currently in Turkish.
 
@@ -90,7 +96,7 @@ Not checked yet: connections, base plates, anchors, footings, storey drift and t
 ## Documentation
 - [**User Guide**](docs/USER_GUIDE.md) — workflow, results and limits (Turkish).
 - [**Architecture**](docs/ARCHITECTURE.md) — packages, data flow and design rules.
-- [**Release Process**](docs/RELEASE_PROCESS.md) — tag-based release pipeline and local build.
+- [**Release Process**](docs/RELEASE_PROCESS.md) — manual release pipeline and local build.
 - [**Changelog**](docs/CHANGELOG.md) | [**Third-Party Licenses**](docs/THIRD_PARTY_LICENSES.md) | [**Security Policy**](.github/SECURITY.md) | [**Contributing Guide**](.github/CONTRIBUTING.md)
 
 ---

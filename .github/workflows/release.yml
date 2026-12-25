@@ -1,9 +1,7 @@
 name: Release — Build & Publish Windows Installer
 
+# Program gelistirme asamasinda: yayin yalniz elle, bir etiket secilerek baslatilir.
 on:
-  push:
-    tags:
-      - "v*"
   workflow_dispatch:
 
 permissions:

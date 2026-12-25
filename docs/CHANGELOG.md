@@ -4,7 +4,7 @@ Bu dosya **FerroStatik** projesindeki önemli değişiklikleri [Keep a Changelog
 
 ## [0.3.0] - 2026-12-25
 
-İlk herkese açık sürüm. Ön hesap aracıdır; resmi statik hesabın yerine geçmez.
+Geliştirme sürümü; kurulum dosyası yayınlanmadı. Ön hesap aracıdır; resmi statik hesabın yerine geçmez.
 
 ### Eklenenler (Added)
 - **Kesit kontrolü:** Çelik Yapılar Yönetmeliği'ne (YDKT) göre çekme, burkulma, yanal burkulmalı eğilme, kesme ve bileşik etki. Genel analiz yöntemi kullanılır.
