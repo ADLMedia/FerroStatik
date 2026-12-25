@@ -1,0 +1,260 @@
+"""Cubuk kesit tahkiki: burkulma boylari modelden bulunur, dayanimlar codes/celik.py, ic kuvvetler genel analiz yonteminden (CYTHYE 6.3, K = 1.0)."""
+from __future__ import annotations
+
+from collections import defaultdict
+from dataclasses import dataclass, field
+
+import numpy as np
+
+from .codes import celik
+
+KISA = 400.0                                                 # mm; daha kisa cubuk birlesim parcasidir
+SIRA = {"kolon": 5, "makas": 4, "kiris": 4, "boru": 3, "dikme": 3, "capraz": 2, "asik": 1, "kusak": 1}   # tasiyan > tasinan
+YON = 0.35                                                   # tutan cubugun o dogrultudaki en az bileseni
+
+
+@dataclass
+class Tahkik:
+    oran: float | None           # None: kontrol edilmedi
+    neden: str
+    birlesim: str = ""
+    lam: float = 0.0
+    boy: tuple = (0.0, 0.0, 0.0)  # Ly, Lz, Lb mm (belirleyen yerde)
+    N: float = 0.0               # kN, basinc +
+    My: float = 0.0              # kNm
+    Mz: float = 0.0
+    Pc: float = 0.0              # belirleyen eksenel dayanim kN
+    Mc: float = 0.0              # kuvvetli eksen moment dayanimi kNm
+    cekme: float = 0.0           # yalniz cekme orani
+    notlar: list = field(default_factory=list)
+
+
+class Boylar:
+    """Her cubugun iki dogrultuda ve iki baslikta yanal tutuldugu yerler."""
+
+    def __init__(self, M, h):
+        from .analiz import CAPRAZ_AD
+        self.M, self.h = M, h
+        ata = list(range(len(M.dugumler)))
+
+        def bul(x):
+            while ata[x] != x:
+                ata[x] = ata[ata[x]]
+                x = ata[x]
+            return x
+        for a, b in M.kollar:
+            ata[bul(a)] = bul(b)
+        self.bul = bul
+        self.uye = defaultdict(list)                         # dugum grubu -> [(cubuk, dugum)]
+        for c in M.cubuklar.values():
+            if c.id not in M.bagsiz:
+                for _, n in c.dugum:
+                    self.uye[bul(n)].append((c.id, n))
+        self.mesnet = {bul(n) for n in M.mesnetler}
+        self.capraz = {c.id for c in M.cubuklar.values() if CAPRAZ_AD.search(c.ad)}
+        self._zincir = {}
+
+    def _tutan(self, c, n):
+        """(z yonunde, y yonunde, ust baslik, alt baslik) tutulu mu?"""
+        g = self.bul(n)
+        if g in self.mesnet:
+            return True, True, True, True
+        M, z = self.M, c.yerel / np.linalg.norm(c.yerel)
+        y = np.cross(z, c.yon)
+        yk = float(self.h.secs[c.profil].get("HEIGHT") or 0)
+        o = [False] * 4
+        uc = n in (c.dugum[0][1], c.dugum[-1][1])
+        komsu = [M.cubuklar[i] for i, _ in self.uye[g] if i != c.id]
+        eklenti = any(abs(d.yon @ c.yon) > 0.98 for d in komsu)
+        for i, m in self.uye[g]:
+            d = M.cubuklar[i]
+            if i == c.id or abs(d.yon @ c.yon) > 0.98 or len({self.bul(q) for _, q in d.dugum}) < 2:
+                continue                                     # kendi devami ya da baska yere baglanmayan parca tutmaz
+            if c.id in self.capraz and i in self.capraz and (not uc or eklenti):   # kesisen caprazlar birbirini tutar
+                return True, True, True, True
+            if uc and not eklenti or SIRA.get(d.tur, 0) > SIRA.get(c.tur, 0):   # cubugun ucu ya da ustune oturdugu tasiyici: iki yonde mesnet
+                return True, True, True, True
+            if abs(d.yon @ z) > YON:
+                o[0] = True
+            if abs(d.yon @ y) > YON:
+                e = float((M.dugumler[m] - M.dugumler[n]) @ z)
+                o[1] = True
+                o[2] |= e > -0.25 * yk
+                o[3] |= e < 0.25 * yk
+        return tuple(o)
+
+    def zincir(self, i):
+        """Uc uca eklenmis ayni dogrultudaki cubuklar tek boy sayilir: [(cubuk, baslangic, yon)] ve tutulma noktalari."""
+        if i in self._zincir:
+            return self._zincir[i]
+        M, c0 = self.M, self.M.cubuklar[i]
+
+        def devam(c, uc):
+            n = c.dugum[uc][1]
+            for j, m in self.uye[self.bul(n)]:
+                d = M.cubuklar[j]
+                if j != c.id and abs(d.yon @ c.yon) > 0.98 and len(d.dugum) > 1 and np.linalg.norm(M.dugumler[m] - M.dugumler[n]) < 600:
+                    if m == d.dugum[0][1]:
+                        k = -1
+                    elif m == d.dugum[-1][1]:
+                        k = 0
+                    else:
+                        continue
+                    ileri = (M.dugumler[d.dugum[k][1]] - M.dugumler[m]) @ (M.dugumler[n] - M.dugumler[c.dugum[0 if uc == -1 else -1][1]])
+                    if ileri > 0 and abs(float(d.yerel @ c.yerel)) > 0.9:
+                        return d, k
+            return None
+        L, gor = [i], {i}
+        for uc, ekle in ((-1, L.append), (0, lambda x: L.insert(0, x))):
+            c, u = c0, uc
+            while (s := devam(c, u)) and s[0].id not in gor and not all(self._tutan(c, c.dugum[u][1])[:2]):
+                c, u = s
+                gor.add(c.id)
+                ekle(c.id)
+        e, o = c0.yon, M.dugumler[c0.dugum[0][1]]
+        yer = {j: sorted(float((M.dugumler[n] - o) @ e) for _, n in M.cubuklar[j].dugum) for j in L}
+        N = [[], [], [], []]
+        a, b = min(v[0] for v in yer.values()), max(v[-1] for v in yer.values())
+        for j in L:
+            c = M.cubuklar[j]
+            s = float(np.sign(c.yerel @ c0.yerel)) or 1.0
+            for _, n in c.dugum:
+                x, t = float((M.dugumler[n] - o) @ e), self._tutan(c, n)
+                if s < 0:
+                    t = (t[0], t[1], t[3], t[2])
+                for k in range(4):
+                    if t[k]:
+                        N[k].append(x)
+        N = [np.unique(np.round([a, *v, b], 1)) for v in N]
+        self._zincir[i] = (o, e, N)
+        return self._zincir[i]
+
+    def boy(self, i, x):
+        """x: cubugun 1. ucundan uzaklik. -> (Ly, Lz, Lb ust baslik, Lb alt baslik)"""
+        c = self.M.cubuklar[i]
+        o, e, N = self.zincir(i)
+        p = float((c.a + c.yon * x - o) @ e)
+        out = []
+        for v in N:
+            k = int(np.clip(np.searchsorted(v, p), 1, len(v) - 1)) if len(v) > 1 else 0
+            out.append(float(v[k] - v[k - 1]) if k else c.L)
+        return tuple(max(v, 1.0) for v in out)
+
+
+def _uc_moment(f, w, x0, x1, iv, im, sg):
+    """Elemanin [x0, x1] araligindaki en buyuk ve en kucuk (isaretli) moment."""
+    V, M0, x0, x1 = f[:, iv], f[:, im], x0[:, None], x1[:, None]
+    m = lambda x: M0 + sg * (V * x + w * x * x / 2)
+    with np.errstate(all="ignore"):
+        x = np.where(np.abs(w) > 1e-9, -V / w, 0.0)
+    a = np.stack([m(x0), m(x1), m(np.clip(x, x0, x1))])
+    return a.max(0), a.min(0)
+
+
+def tahkik(M, h, s, boylar=None):
+    """{cubuk: Tahkik}. s: analiz.Sonuc; s.t2 genel analiz yontemi ic kuvvetleri. boylar: {cubuk: {y, z, b}} elle girilen burkulma boylari (mm)."""
+    boylar = boylar or {}
+    C, f, ek = s.C, s.t2["f"], s.t2["ek"]                     # ek: isareti bilinmeyen kisim (deprem + fiktif yuk)
+    w = np.stack([np.einsum("eij,ej->ei", C.R3, sum((v * s.Y.W[a] for a, v in k.items() if a in s.Y.W), np.zeros((len(C.el), 3)))) for _, k, _ in s.birlesim], -1)
+    B, ks, out, kabul = Boylar(M, h), {}, {}, {}
+    n = len(C.el)
+    P = np.full((n, 6), np.inf)                               # Pc, Pt, My+ , My-, Mz, (bos)
+    V = np.full((n, 2), np.inf)
+    bilgi = [None] * n
+    # cubugun gercek uclari: dugum kolon eksenine uzatilmissa kolonun icindeki moment sayilmaz
+    x0 = np.array([max(-a, 0.0) for _, a, _ in C.meta])
+    x1 = C.L - np.array([max(b - M.cubuklar[i].L, 0.0) for i, _, b in C.meta])
+    for q, (i, a, b) in enumerate(C.meta):
+        c = M.cubuklar[i]
+        if c.L < KISA:
+            out[i] = Tahkik(None, "Kısa bağlantı parçası")
+            continue
+        if c.profil not in ks:
+            ks[c.profil] = celik.enkesit(h.secs[c.profil])
+        if x1[q] - x0[q] < 1:
+            continue
+        e, neden = ks[c.profil]
+        Fy = celik.akma(c.malzeme, max(e.k.tw, e.k.tf)) if e else None
+        if not Fy:
+            out[i] = Tahkik(None, neden or f"Malzeme tanınmadı ({c.malzeme or 'boş'})")
+            continue
+        Ly, Lz, Lu, La = B.boy(i, (a + b) / 2)
+        el = boylar.get(i, {})
+        Ly, Lz = el.get("y") or Ly, el.get("z") or Lz
+        if i in s.ust_tutulu:                                # beton doseme ya da kaplama ust basligi surekli tutar
+            Lz = Lu = 1.0
+        if el.get("z"):
+            Lz = el["z"]
+        if el.get("b"):
+            Lu = La = el["b"]
+        orgu = e.tip == "L" and c.tur in ("capraz", "dikme", "boru") and all(min(x, c.L - x) < 300 for x, _ in c.dugum) and set(c.uc) <= {"mafsal", "rijit"}
+        if orgu:
+            Ly = Lz = Lu = La = max(Ly, Lz, c.dugum[-1][0] - c.dugum[0][0]) if not el else max(Ly, Lz)
+        an = (c.profil, Fy, round(Ly), round(Lz), round(Lu), round(La), orgu)
+        if an not in kabul:
+            Pc, lam = celik.basinc(e, Fy, Ly, Lz, orgu)
+            kabul[an] = (Pc, celik.cekme(e, Fy), celik.egilme_y(e, Fy, Lu), celik.egilme_y(e, Fy, La), celik.egilme_z(e, Fy, max(Ly, Lz)), lam, celik.kesme(e, Fy), (Ly, Lz))
+        v = kabul[an]
+        P[q, :5] = np.maximum(v[:5], 1e-3)
+        V[q] = np.maximum(v[6], 1e-3)
+        bilgi[q] = (e.tip, orgu, v[5], (Ly, Lz, Lu, La))
+    var = np.array([b is not None for b in bilgi])
+    kor = np.array([bool(b) and b[0] == "L" for b in bilgi])
+    org = np.array([bool(b) and b[1] for b in bilgi])
+    # egilme: + moment ust basligi (yerel z) basinca calistirir
+    Yp, Yn = _uc_moment(f, w[:, 2], x0, x1, 2, 4, 1)
+    Zp, Zn = _uc_moment(f, w[:, 1], x0, x1, 1, 5, -1)
+    uc = lambda k: np.maximum(ek[:, k], ek[:, k + 6])
+    Yp, Yn = np.maximum(Yp + uc(4), 0), np.maximum(-Yn + uc(4), 0)
+    Mz = np.maximum(Zp, -Zn) + uc(5)
+    Nb = np.maximum(np.maximum(f[:, 0] + ek[:, 0], -f[:, 6] + ek[:, 6]), 0)
+    Nc = np.maximum(np.maximum(-f[:, 0] + ek[:, 0], f[:, 6] + ek[:, 6]), 0)
+    p = lambda k: P[:, k][:, None]
+    My = np.maximum(Yp / p(2), Yn / p(3))
+    m = np.where(org[:, None], 0.0, My + Mz / p(4))           # orgu korniyeri: dismerkezlik etkin narinlikte (8.3)
+
+    def etki(a):                                              # Denk. 11.1; korniyerde Denk. 11.3
+        return np.where(kor[:, None], a + m, np.where(a >= 0.2, a + 8 / 9 * m, a / 2 + m))
+    rb, rc = etki(Nb / p(0)), etki(Nc / p(1))
+    rv = np.maximum(np.maximum(np.abs(f[:, 2]) + ek[:, 2], np.abs(f[:, 8]) + ek[:, 8]) / V[:, 0][:, None],
+                    np.maximum(np.abs(f[:, 1]) + ek[:, 1], np.abs(f[:, 7]) + ek[:, 7]) / V[:, 1][:, None])
+    R = np.stack([rb, rc, rv])
+    en = R.max((0, 2))
+    salt = (Nc / p(1)).max(1)
+    for q in np.flatnonzero(var):
+        i = C.meta[q][0]
+        if i in out and out[i].oran is not None and out[i].oran >= en[q]:
+            out[i].cekme = max(out[i].cekme, float(salt[q]))
+            continue
+        t, k = np.unravel_index(int(R[:, q].argmax()), R[:, q].shape)
+        tip, orgu, lam, (Ly, Lz, Lu, La) = bilgi[q]
+        ust = Yp[q, k] / P[q, 2] >= Yn[q, k] / P[q, 3]
+        a = (Nb if t == 0 else Nc)[q, k] / P[q, min(t, 1)]
+        if t == 2:
+            ad = "Kesme"
+        else:
+            e = float(m[q, k])
+            eks = "Basınç (burkulma)" if t == 0 else "Çekme"
+            ad = eks if a >= 3 * e else ("Eğilme" if a < 0.05 else eks + " + eğilme")
+        x = Tahkik(float(en[q]), ad, s.birlesim[k][0], lam, (Ly, Lz, Lu if ust else La), float((Nb if t == 0 else -Nc)[q, k]) / 1e3, float(max(Yp[q, k], Yn[q, k])) / 1e6,
+                   float(Mz[q, k]) / 1e6, float(P[q, min(t, 1)]) / 1e3, float(P[q, 2 if ust else 3]) / 1e6, max(float(salt[q]), out[i].cekme if i in out else 0.0))
+        out[i] = x
+    for c in M.cubuklar.values():
+        if c.id not in out:
+            out[c.id] = Tahkik(None, "Hesaba girmedi (mesnete bağlı değil)" if c.id in M.bagsiz else "Kısa bağlantı parçası")
+    # narinlik ve capraz notlari
+    bas = defaultdict(float)
+    for q in np.flatnonzero(var):
+        i = C.meta[q][0]
+        if Nb[q].max() > 1e3:
+            bas[i] = max(bas[i], bilgi[q][2])
+    for i, x in out.items():
+        if x.oran is None:
+            continue
+        if bas[i] > celik.NARIN_BASINC:
+            x.notlar.append(f"Basınç alıyor ama çok narin (λ = {bas[i]:.0f}, sınır 200).")
+        if i in B.capraz and x.oran > 1 and x.neden.startswith("Basınç"):
+            x.notlar.append(f"Basınçta burkulan çapraz. Yalnız çekmeye çalışacaksa yükün tamamı karşı çapraza kalır; çekme oranı bugünkü modelde {x.cekme:.2f}, yaklaşık iki katına çıkar.")
+        if boylar.get(i):
+            x.notlar.append("Burkulma boyunu siz girdiniz.")
+    return out

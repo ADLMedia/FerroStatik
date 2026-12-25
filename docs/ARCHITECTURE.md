@@ -1,0 +1,29 @@
+# Architecture
+
+```text
+Tekla ──StatikBridge.exe──> model.jsonl ──> model/ ──> loads/ + codes/ ──> solver/ ──> tahkik.py ──> ui/ , export/
+```
+
+| Path | Responsibility |
+| :--- | :--- |
+| `bridge/` | C# bridge, one executable per Tekla version. Reads the model, never writes. |
+| `ferrostatik/tekla/` | Finds open Tekla sessions and runs the bridge. |
+| `ferrostatik/model/` | Reads the raw model, builds the analytical model, stores decisions and loads, `.fstatik` files. |
+| `ferrostatik/loads/` | Load areas and their distribution to members. |
+| `ferrostatik/codes/` | `tr.py`: wind, seismic and combinations. `celik.py`: section strengths. Clause numbers are in the comments. |
+| `ferrostatik/solver/` | 3D frame solver, modal analysis, section properties. |
+| `ferrostatik/analiz.py` | Builds load cases and combinations and runs the analysis. |
+| `ferrostatik/tahkik.py` | Buckling lengths and member checks. |
+| `ferrostatik/export/` | SAP2000 `.s2k`. |
+| `ferrostatik/ui/` | PySide6 desktop interface and OpenGL view. |
+
+## Design rules
+1. **Tekla is read-only.** A test guards the bridge source.
+2. **No network access.** A test rejects network imports inside `ferrostatik/`.
+3. **Nothing is assumed silently.** Missing input stops the analysis; every assumption is listed in the summary.
+4. **Equilibrium is mandatory.** If loads and reactions differ, no result is shown.
+5. Units are N and mm internally.
+
+## Verification
+- Closed-form examples and published section values in `tests/`.
+- Static results of a 3,061-element model were compared with SAP2000 26: member forces and displacements matched.

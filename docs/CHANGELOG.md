@@ -1,0 +1,23 @@
+# Changelog
+
+Bu dosya **FerroStatik** projesindeki önemli değişiklikleri [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) ve [Semantic Versioning](https://semver.org/) standartlarına uygun olarak belgeler.
+
+## [0.3.0] - 2026-12-25
+
+İlk herkese açık sürüm. Ön hesap aracıdır; resmi statik hesabın yerine geçmez.
+
+### Eklenenler (Added)
+- **Kesit kontrolü:** Çelik Yapılar Yönetmeliği'ne (YDKT) göre çekme, burkulma, yanal burkulmalı eğilme, kesme ve bileşik etki. Genel analiz yöntemi kullanılır.
+- **Zorlanma renkleri:** Çubuklar 3B görünümde doluluk oranına göre boyanır. Kontrol edilmeyenler gri kalır ve nedeni yazılır.
+- **Burkulma boyları:** Modeldeki bağlantılardan bulunur; seçilen parça için elle düzeltilebilir.
+- **Tekla'dan çekme:** Tekla Structures 19.0, 2023, 2025 ve 2026 modelleri salt okunur çekilir; düğüm, mafsal ve mesnetler cıvata, kaynak ve levhalardan kurulur.
+- **Yükler ve analiz:** Çatı, kat, kar, rüzgâr (TS EN 1991-1-4) ve deprem (TBDY 2018) yükleri, birleşimler, şekil değiştirme ve titreşim modları. Yük ile mesnet tepkisi tutmazsa sonuç gösterilmez.
+- **Proje dosyası (`.fstatik`):** Model, seçimler ve yükler tek dosyada paylaşılır; Tekla olmayan bilgisayarda açılır.
+- **SAP2000 aktarımı (`.s2k`):** Geometri, kesit, mafsal, statik yük ve birleşimler.
+- **Örnek hangar:** Tekla olmadan denemek için **Aç** listesinde yer alır.
+
+### Bilinen Sınırlar
+- Birleşim, taban plakası, ankraj, temel, göreli kat ötelemesi ve TBDY Bölüm 9 koşulları kontrol edilmez.
+- Soğuk şekillendirilmiş C/Z profiller hesaba girer, kesit kontrolü yapılmaz.
+- Guse (haunch) katkısı ve cıvata deliği kaybı hesaba katılmaz.
+- Deprem yükü SAP2000 dosyasına yazılmaz.

@@ -1,0 +1,93 @@
+name: Release — Build & Publish Windows Installer
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    name: Build Standalone EXE & Setup (Windows x64)
+    runs-on: windows-latest
+    env:
+      PYTHONIOENCODING: utf-8
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: "pip"
+          cache-dependency-path: "requirements-dev.txt"
+
+      - name: Install build & test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+
+      - name: Resolve and validate release version
+        shell: bash
+        run: |
+          V=$(sed -n 's/__version__ = "\(.*\)"/\1/p' ferrostatik/__init__.py)
+          T=$(sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml)
+          [ "$V" = "$T" ] || { echo "Version mismatch: __init__.py=$V pyproject.toml=$T"; exit 1; }
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$V" ]; then echo "Tag $GITHUB_REF_NAME does not match $V"; exit 1; fi
+          echo "RELEASE_VERSION=$V" >> "$GITHUB_ENV"
+
+      - name: Run tests (no Tekla required)
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python -m unittest discover -s tests -v
+
+      - name: Build FerroStatik.exe and single-file setup
+        shell: bash
+        run: sh kurulum/paketle.sh --testsiz
+
+      - name: Install silently and smoke-test the installed program
+        shell: pwsh
+        env:
+          QT_OPENGL: software
+        run: |
+          $d = Join-Path $env:RUNNER_TEMP "FerroStatik"
+          $p = Start-Process "release\FerroStatik_Setup_v$($env:RELEASE_VERSION).exe" -ArgumentList "/S", "/D=$d" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Setup exited with $($p.ExitCode)" }
+          $j = Join-Path $env:RUNNER_TEMP "kontrol.json"
+          $p = Start-Process "$d\FerroStatik.exe" -ArgumentList "--kontrol", "sample_data\ornek_hangar.fstatik", $j -PassThru
+          if (-not $p.WaitForExit(180000)) { $p.Kill(); throw "Smoke test timed out" }
+          $r = Get-Content $j -Raw -Encoding utf8 | ConvertFrom-Json
+          $r | ConvertTo-Json -Depth 5
+          if ($r.hata) { throw $r.hata }
+          if ($r.surum -ne $env:RELEASE_VERSION -or -not $r.paket) { throw "Unexpected version or not a packaged build" }
+          if ($r.hesap.tahkik -lt 100 -or $r.hesap.denge -gt 0.001) { throw "Analysis result is not as expected" }
+          if ([Math]::Abs($r.yuk_kN - $r.tepki_kN) -gt 0.01) { throw "Loads and reactions do not balance" }
+          foreach ($v in "19.0", "2023.0", "2025.0", "2026.0") { if (-not $r.kopru.$v) { throw "Missing Tekla bridge $v" } }
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: FerroStatik-v${{ env.RELEASE_VERSION }}-win64
+          path: |
+            release/FerroStatik_Setup_v${{ env.RELEASE_VERSION }}.exe
+            release/SHA256SUMS.txt
+          if-no-files-found: error
+
+      - name: Publish assets to GitHub Release
+        if: github.ref_type == 'tag'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python tools/surum_notu.py > "$RUNNER_TEMP/not.md"
+          S="release/FerroStatik_Setup_v$RELEASE_VERSION.exe"
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "$S" release/SHA256SUMS.txt --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "$S" release/SHA256SUMS.txt --title "FerroStatik $GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/not.md"
+          fi

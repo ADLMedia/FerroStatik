@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ferrostatik"
+version = "0.3.0"
+description = "Preliminary structural analysis and steel member checks from Tekla Structures models (19.0–2026.0)"
+readme = "README.md"
+license = { file = "LICENSE" }
+authors = [
+    { name = "Adil Şerif ÖZDEN", email = "65551657+ADLMedia@users.noreply.github.com" },
+]
+keywords = ["tekla-structures", "structural-steel", "structural-analysis", "steel-design", "seismic", "sap2000", "pyside6"]
+requires-python = ">=3.11"
+dependencies = ["PySide6>=6.7.0", "numpy>=2.0", "scipy>=1.13"]
+
+[project.urls]
+Homepage = "https://github.com/ADLMedia/FerroStatik"
+Repository = "https://github.com/ADLMedia/FerroStatik"
+Issues = "https://github.com/ADLMedia/FerroStatik/issues"
+Changelog = "https://github.com/ADLMedia/FerroStatik/blob/main/docs/CHANGELOG.md"
+
+[project.optional-dependencies]
+dev = ["pyinstaller>=6.10.0"]
+
+[project.gui-scripts]
+ferrostatik = "ferrostatik.ui.pencere:main"
+
+[tool.setuptools.packages.find]
+include = ["ferrostatik*"]
