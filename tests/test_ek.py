@@ -85,15 +85,30 @@ class Afad(unittest.TestCase):
             with self.assertRaises(afad.Okunamadi):
                 afad.oku(m)
 
+    @staticmethod
+    def _pdf(yol, satirlar):
+        """Tek sayfalik, yerlesik yazi tipli PDF; bilgisayardaki yazi tiplerine bagli degil."""
+        ic = ("BT /F1 12 Tf 40 700 Td " + " ".join(f"({m}) Tj 0 -20 Td" for m in satirlar) + " ET").encode()
+        L = [b"<</Type/Catalog/Pages 2 0 R>>", b"<</Type/Pages/Kids[3 0 R]/Count 1>>",
+             b"<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>",
+             b"<</Length %d>>stream\n%s\nendstream" % (len(ic), ic), b"<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>"]
+        b, yer = b"%PDF-1.4\n", []
+        for n, o in enumerate(L, 1):
+            yer.append(len(b))
+            b += b"%d 0 obj%s endobj\n" % (n, o)
+        x = len(b)
+        b += b"xref\n0 6\n0000000000 65535 f \n" + b"".join(b"%010d 00000 n \n" % y for y in yer) + b"trailer<</Size 6/Root 1 0 R>>\nstartxref\n%d\n%%%%EOF" % x
+        Path(yol).write_bytes(b)
+
     def test_pdf(self):
-        from PySide6.QtGui import QGuiApplication, QPdfWriter, QTextDocument
+        from PySide6.QtGui import QGuiApplication
         self.app = QGuiApplication.instance() or QGuiApplication([])
-        with tempfile.TemporaryDirectory() as d:
-            t, y = QTextDocument(), QPdfWriter(str(Path(d) / "a.pdf"))
-            t.setHtml(self.M.replace("\n", "<br>").replace("SS =", "S<sub>S</sub> ="))
-            t.print_(y)
-            del y
-            self.assertEqual(afad.oku(afad.pdf_metni(Path(d) / "a.pdf"))["ss"], 0.496)
+        with tempfile.TemporaryDirectory() as d:             # reddedilen dosya da kilitli kalmamali, yoksa klasor silinemez
+            self._pdf(f"{d}/a.pdf", ["Duzey DD-2", "SS = 0.496  S1 = 0.131"])
+            self._pdf(f"{d}/bos.pdf", [])
+            self.assertEqual(afad.oku(afad.pdf_metni(f"{d}/a.pdf"))["ss"], 0.496)
+            with self.assertRaises(afad.Okunamadi):
+                afad.pdf_metni(f"{d}/bos.pdf")
 
 
 class Kapasite(unittest.TestCase):

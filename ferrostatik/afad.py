@@ -33,10 +33,12 @@ def oku(metin):
 def pdf_metni(yol):
     from PySide6.QtPdf import QPdfDocument
     d = QPdfDocument(None)
-    if d.load(str(yol)) != QPdfDocument.Error.None_:
-        raise Okunamadi("PDF açılamadı.")
-    m = "\n".join(d.getAllText(i).text() for i in range(d.pageCount()))
-    d.close()
+    try:
+        if d.load(str(yol)) != QPdfDocument.Error.None_:
+            raise Okunamadi("PDF açılamadı.")
+        m = "\n".join(d.getAllText(i).text() for i in range(d.pageCount()))
+    finally:
+        d.close()                                            # hatada da dosya kilitli kalmasin
     if not m.strip():
         raise Okunamadi("PDF'te yazı yok; taranmış resim olabilir.")
     return m
