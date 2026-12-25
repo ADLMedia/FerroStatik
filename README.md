@@ -66,6 +66,10 @@ flowchart LR
 | **Loads** | Roof, floor, snow and additional loads; wind to TS EN 1991-1-4 and seismic to TBDY 2018 (modal response spectrum). Values that are not entered are never assumed: the analysis does not start. |
 | **Analysis** | 3D frame solver, LRFD load combinations, rigid floor diaphragms. Loads and reactions are compared on every run; if they do not balance, no results are shown. |
 | **Member checks** | Tension, flexural and torsional buckling, bending with lateral-torsional buckling, shear and combined forces to the Turkish steel code (ÇYTHYE, LRFD), using the direct analysis method with reduced stiffness and notional loads. Buckling lengths are found from the model and can be overridden. |
+| **Composite beams** | Optional shear-stud design of simply supported floor beams: partial interaction, detailing rules and the bare-steel construction stage. |
+| **Serviceability** | Vertical deflection limits, seismic storey drift (TBDY 4.9.1) and wind sway for information. |
+| **Bolts** | Shear, bearing and tension at pinned member ends for a user-selected bolt class, with overstrength-amplified seismic forces. |
+| **Report** | PDF report with 3D image, loads, results and assumptions; result tables as `.csv` for Excel. |
 | **3D view** | Solid and analytical model, utilisation colours, deformed shapes, mode shapes, load arrows. |
 | **Project file (`.fstatik`)** | Model, decisions and loads in one file. Opens on a PC without Tekla. Contains no computer paths. |
 | **SAP2000 export** | `.s2k` file with geometry, sections, releases, static loads and combinations for independent verification. |
@@ -89,7 +93,7 @@ flowchart LR
 
 ## Scope and Limits
 
-Not checked yet: connections, base plates, anchors, footings, storey drift and the TBDY Chapter 9 detailing rules. Cold-formed C/Z sections are analysed but reported as "not checked". Haunches are included in the analysis and checks. Bolt-hole deductions, member torsion, composite action and roof diaphragm action are not taken into account. The seismic load case and haunches are not included in the SAP2000 export. The full list is in the [User Guide](docs/USER_GUIDE.md).
+Not checked yet: welds, connection plates, moment end plates, base plates, anchors, footings and the TBDY Chapter 9 detailing rules. Cold-formed C/Z sections are analysed but reported as "not checked". Haunches are included in the analysis and checks. Bolt-hole deductions, member torsion and roof diaphragm action are not taken into account. The seismic load case and haunches are not included in the SAP2000 export. The full list is in the [User Guide](docs/USER_GUIDE.md).
 
 ---
 

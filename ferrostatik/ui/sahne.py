@@ -166,6 +166,13 @@ class Sahne(QOpenGLWidget):
             self.uzak *= o
         self.update()
 
+    def resim(self):
+        """Rapor icin ekrandaki 3B goruntu, isaretler ve olceklerle birlikte."""
+        r = self.grabFramebuffer()
+        r.setDevicePixelRatio(self.devicePixelRatioF())
+        self._isaretler(r)
+        return r
+
     def bak(self, yaw, pitch):
         self.yaw, self.pitch = yaw, pitch
         self.sigdir()

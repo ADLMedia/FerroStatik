@@ -8,6 +8,8 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog,
                                QListWidget, QPushButton, QScrollArea, QSlider, QSpinBox, QTableWidget, QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget)
 
 from .. import analiz as an
+from .. import kompozit, rapor
+from ..civata import FUB
 from ..codes import tr
 
 KG = an.KG
@@ -22,8 +24,7 @@ def sayi(m):
     return float(m)
 
 
-def yaz(v, n=2):
-    return "" if v is None else f"{v:.{n}f}".rstrip("0").rstrip(".").replace(".", ",") if n else f"{v:.0f}"
+yaz = rapor.yaz
 
 
 class Kutu(QLineEdit):
@@ -135,6 +136,21 @@ class YukPaneli(QScrollArea):
                 c.setChecked(bool(d.get("diyafram")))
                 c.toggled.connect(lambda v, d=d: self._yaz(d, "diyafram", v))
                 f.addRow(c)
+                k = d["kompozit"] = {**kompozit.bos(), **(d.get("kompozit") or {})}
+                f = grup(f"{b.baslik}: stud'lu (kompozit) hesap", k)
+                mm = lambda ad, a, ip: kutu(f, ad, k, a, 1, "mm", ip, 0)
+                mm("Döşeme toplam kalınlığı", "h", "Trapez sacın altından beton üstüne.")
+                mm("Sac hadve yüksekliği", "hr", "Trapez sacın derinliği. Düz betonarme döşemede 0.")
+                secim(f, "Beton", k, "fck", [(f"C{v}", float(v)) for v in (20, 25, 30, 35, 40)])
+                mm("Stud çapı", "d", "Örnek: 19")
+                mm("Stud boyu", "hs", "Kaynaktan sonraki boy.")
+                mm("Stud aralığı", "ara", "Kiriş boyunca iki stud arası.")
+                secim(f, "Yan yana stud", k, "sira", [("1", 1), ("2", 2), ("3", 3)])
+                kutu(f, "Stud çekme dayanımı", k, "fu", 1, "N/mm²", "Stud'ın belgesinde yazar; yaygın değer 450.", 0)
+                c = QCheckBox("Beton dökülürken altına dikme konacak")
+                c.setChecked(bool(k["dikme"]))
+                c.toggled.connect(lambda v, k=k: self._yaz(k, "dikme", v))
+                f.addRow(c)
         r = Y["ruzgar"]
         f = grup("Rüzgâr", r)
         kutu(f, "Temel hız", r, "vb", 1, "m/s", "Yönetmelik en az 28 m/s ister.", 1)
@@ -155,6 +171,10 @@ class YukPaneli(QScrollArea):
             kutu(f, f"{k[0]}  ({k[1].upper()} yönü)", d, k, ipucu=ip)
         secim(f, "Önem katsayısı I", d, "I", [("1,0", 1.0), ("1,2", 1.2), ("1,5", 1.5)], "TBDY 2018 Tablo 3.1")
         secim(f, "Kullanım (kütle)", d, "n", [(f"{k}  (n={yaz(v)})", v) for k, v in tr.KUTLE_N.items()], "TBDY 2018 Tablo 4.3")
+        for k, ad in (("ss3", "SS (DD-3)"), ("s13", "S1 (DD-3)")):
+            kutu(f, ad, d, k, ipucu="Yalnız kat ötelemesi için, isteğe bağlı. AFAD haritasında deprem düzeyi DD-3 seçilince çıkar. Boşsa güvenli tarafta kalınır.")
+        f = grup("Birleşimler")
+        secim(f, "Cıvata sınıfı", Y["civata"], "sinif", [(k, k) for k in FUB], "Bütün cıvatalar için. Cıvatanın başında yazar (8.8 gibi). Seçilmezse cıvata kontrolü yapılmaz.")
         f = grup("Elle eklenen yükler")
         self.ek = QListWidget()
         self.ek.setMaximumHeight(90)
@@ -318,12 +338,23 @@ class SonucPaneli(QWidget):
         self.sekme.addTab(k, "Özet")
         self.kesit = _tablo(["Parça", "Profil", "Doluluk", "Belirleyen", "Birleşim", "Narinlik λ", "Eksenel kN", "My kNm", "Mz kNm", "Adet"])
         self.sekme.addTab(self.kesit, "Kesit kontrolü")
+        self.ek_tablo = {}
+        for ad in ("Sehim", "Cıvata", "Kat ötelemesi"):
+            w = QWidget()
+            g = QVBoxLayout(w)
+            g.setContentsMargins(0, 0, 0, 0)
+            t, n = _tablo([]), QLabel()
+            n.setWordWrap(True)
+            g.addWidget(t)
+            g.addWidget(n)
+            self.sekme.addTab(w, ad)
+            self.ek_tablo[ad] = (t, n)
         self.cubuk = _tablo(["Parça", "Profil", "Çekme kN", "Basınç kN", "Kesme kN", "My kNm", "Mz kNm", "My'yi veren birleşim"])
         self.mesnet = _tablo(["Kolon", "Profil", "X m", "Y m", "Basınç kN", "Çekme kN", "Kesme kN", "Moment kNm"])
         self.mod = _tablo(["Mod", "Periyot s", "X kütle %", "Y kütle %"])
         for t, ad in ((self.cubuk, "Çubuk kuvvetleri"), (self.mesnet, "Mesnet tepkileri"), (self.mod, "Deprem modları")):
             self.sekme.addTab(t, ad)
-        for t in (self.kesit, self.cubuk, self.mesnet):
+        for t in (self.kesit, self.cubuk, self.mesnet, *(q[0] for q in self.ek_tablo.values())):
             t.cellClicked.connect(lambda r, _, t=t: self.sec.emit(t.item(r, 0).data(Qt.ItemDataRole.UserRole) or ""))
         self.bosalt()
 
@@ -333,6 +364,10 @@ class SonucPaneli(QWidget):
         self.durum.addItem("Kapalı", None)
         for t in (self.kesit, self.cubuk, self.mesnet, self.mod):
             t.setRowCount(0)
+        for t, n in self.ek_tablo.values():
+            t.setRowCount(0)
+            n.clear()
+        self.S, self.civ = {}, []
         self.setEnabled(False)
         if metin:
             self.ozet.setText(metin)
@@ -418,6 +453,29 @@ class SonucPaneli(QWidget):
         self.ozet.setText(self._ozet(s, M))
         self.sekme.setCurrentIndex(0)
 
+    def ek_kur(self, L, S, civ):
+        """Sehim, civata ve oteleme sekmeleri; L: rapor.Tablo listesi."""
+        self.S, self.civ = S, civ
+        for q in L:
+            if q.ad not in self.ek_tablo:
+                continue
+            t, n = self.ek_tablo[q.ad]
+            t.setColumnCount(len(q.kolon))
+            t.setHorizontalHeaderLabels(q.kolon)
+            t.setRowCount(len(q.satir))
+            o_ = q.kolon.index("Oran") if "Oran" in q.kolon else len(q.kolon) - 1
+            for r, (o, i, h) in enumerate(q.satir):
+                for k, m in enumerate(h):
+                    w = QTableWidgetItem(m)
+                    if k == 0:
+                        w.setData(Qt.ItemDataRole.UserRole, i)
+                    if k == o_ and o > 0.8:
+                        w.setBackground(QColor("#f6c9c6" if o > 1 else "#f8dcbb" if o > 0.95 else "#f7eebc"))
+                        w.setForeground(QColor("#20262e"))
+                    t.setItem(r, k, w)
+            t.resizeColumnsToContents()
+            n.setText(q.not_)
+
     def tahkik_kur(self, T, M):
         """Her profil + tur + ad icin en zorlanan cubuk bir satir; parcaya tiklaninca ayrintisi sagda."""
         self.T = T
@@ -467,6 +525,10 @@ class SonucPaneli(QWidget):
         v = [x for x in T.values() if x.oran is not None]
         a = sum(x.oran > 1 for x in v)
         m = f"<b>Kesit kontrolü</b> (Çelik Yapılar Yönetmeliği, YDKT): {len(v)} çubuğa bakıldı, " + (f"<b style='color:#c0392b'>{a} tanesi sınırı aşıyor</b>" if a else "hepsi sınırın altında")
+        nD, en = rapor.uyari_D(T)
+        if nD:
+            m += (f"<br>• <b style='color:#b4530a'>{nD} kolon, kiriş veya makas D ile büyütülmüş depremde sınırı aşıyor</b> (en büyük {yaz(en)}). TBDY 9.7.2 bunu çaprazlı çerçevelerin kolon ve kirişlerinde ister; "
+                  "hangi çerçevenin çaprazlı sayıldığını statik sorumlusu belirler.")
         n = {}
         for x in T.values():
             if x.oran is None:
@@ -474,7 +536,7 @@ class SonucPaneli(QWidget):
         for k, s in sorted(n.items(), key=lambda q: -q[1]):
             m += f"<br>• Bakılmayan {s} çubuk: {k}"
         m += ("<br>• Rijitlikler 0,80 ile azaltıldı, ön kusur için düşey yükün binde 2'si yatay verildi (genel analiz yöntemi, K = 1). Burkulma boyları modeldeki bağlantılardan bulundu; yanlış olanı parçaya tıklayıp düzeltin."
-              "<br>• Kiriş ucundaki guseler (haunch) rijitlik ve dayanıma katıldı. Delik kaybı, burulma, betonla kompozit çalışma, çatı kaplamasının diyafram etkisi ve moment dağılımının olumlu etkisi (Cb) hesaba katılmadı. Boru ve kutularda et kalınlığı 0,93 ile çarpıldı.")
+              "<br>• Kiriş ucundaki guseler (haunch) rijitlik ve dayanıma katıldı. Delik kaybı, burulma, çatı kaplamasının diyafram etkisi ve moment dağılımının olumlu etkisi (Cb) hesaba katılmadı. Boru ve kutularda et kalınlığı 0,93 ile çarpıldı.")
         return m + "<br><br>"
 
     def _ozet(self, s, M):
@@ -506,7 +568,15 @@ class SonucPaneli(QWidget):
             r = "#c0392b" if x.oran > 1 else "#b4730a" if x.oran > 0.8 else "#1d7a46"
             on = (f"<br><br><b>Doluluk: <span style='color:{r}'>{yaz(x.oran)}</span></b> (1,00 sınır)<br>{x.neden}  <span style='color:#8793a5'>{x.birlesim}</span><br>"
                   f"Burkulma boyları: Ly {yaz(x.boy[0] / 1000)} m, Lz {yaz(x.boy[1] / 1000)} m, yanal {yaz(x.boy[2] / 1000)} m; λ = {x.lam:.0f}")
+            if x.D > x.oran + 0.005:
+                on += f"<br>D ile büyütülmüş depremde: {yaz(x.D)}"
             on += "".join(f"<br>⚠ {n}" for n in x.notlar)
+        q = self.S.get(i)
+        if q:
+            on += f"<br><br><b>Sehim: {yaz(q.oran)}</b> – {yaz(q.mm, 1)} mm, sınır {yaz(q.L / q.sinir, 1)} mm ({q.birlesim}, açıklık {yaz(q.L / 1000)} m)"
+        for q in self.civ:
+            if q.cubuk == i:
+                on += f"<br><b>Cıvata {q.uc + 1}. uç: {yaz(q.oran)}</b> – {q.adet}M{q.cap:.0f}, {q.neden.lower()}"
         ad = {"cekme": ("Çekme", "kN"), "basinc": ("Basınç", "kN"), "V": ("Kesme", "kN"), "My": ("Moment My", "kNm"), "Mz": ("Moment Mz", "kNm")}
         return on + "<br><br><b>En büyük kuvvetler</b><br>" + "<br>".join(f"{ad[a][0]}: {yaz(v, 1)} {ad[a][1]}  <span style='color:#8793a5'>{b}</span>" for a, (v, b) in z.items() if v >= 0.05)
 

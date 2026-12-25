@@ -1,0 +1,143 @@
+"""Stud'lu kiris, sehim, civata, oteleme ve rapor. Beklenen degerler elle hesap."""
+import csv
+import math
+import tempfile
+import unittest
+from pathlib import Path
+
+import numpy as np
+
+from ferrostatik import analiz as an
+from ferrostatik import kompozit, rapor
+from ferrostatik.civata import civatalar
+from ferrostatik.codes import celik
+from ferrostatik.model.kur import kur
+from ferrostatik.model.oku import oku
+from ferrostatik.sehim import sehimler
+from ferrostatik.tahkik import tahkik
+from tests.test_hepsi import Yapay
+
+IPE200 = {"type": "I", "HEIGHT": 200, "WIDTH": 100, "P_WEB_THICKNESS": 5.6, "P_FLANGE_THICKNESS": 8.5, "P_ROUNDING_RADIUS_1": 12, "P_CROSS_SECTION_AREA": 2848,
+          "P_MOMENT_OF_INERTIA_X": 1.943e7, "P_MOMENT_OF_INERTIA_Y": 1.424e6, "P_TORSIONAL_CONSTANT": 6.98e4, "P_PLASTIC_MODULUS_X": 2.206e5, "P_PLASTIC_MODULUS_Y": 4.46e4}
+D = {**kompozit.bos(), "var": True, "h": 120.0, "hr": 52.0, "fck": 30.0, "d": 19.0, "hs": 100.0, "ara": 400.0, "fu": 450.0}
+
+
+class Studlu(unittest.TestCase):
+    e = celik.enkesit(IPE200)[0]
+
+    def test_stud(self):
+        """O19, fu 450, hadve dik: 0.6 * 283.5 * 450 = 76.6 kN; sacsiz 0.75."""
+        self.assertAlmostEqual(kompozit.stud(D) / 1e3, 76.55, delta=0.05)
+        self.assertAlmostEqual(kompozit.stud({**D, "hr": 0.0}) / 1e3, 95.7, delta=0.1)
+        self.assertAlmostEqual(kompozit.stud({**D, "sira": 2}) / kompozit.stud(D), 0.85, 6)
+
+    def test_tam_etkilesim(self):
+        """Tarafsiz eksen betonda: Mn = As Fy (h/2 + 120 - a/2)."""
+        As = 2 * 850 + 183 * 5.6
+        M, C = kompozit.moment(self.e, 235, 1375, 120, 52, 30, 1e9)
+        a = As * 235 / (0.85 * 30 * 1375)
+        self.assertAlmostEqual(C, As * 235, 3)
+        self.assertAlmostEqual(M / (As * 235 * (100 + 120 - a / 2)), 1, 9)
+
+    def test_studsuz_celige_iner(self):
+        M, _ = kompozit.moment(self.e, 235, 1375, 120, 52, 30, 1e-6)
+        self.assertAlmostEqual(M / (235 * (100 * 8.5 * 191.5 + 5.6 * 183**2 / 4)), 1, 6)
+
+    def test_kismi(self):
+        """C = 300 kN: celik basinc alani (As Fy - C) / 2Fy ust baslikta kalir."""
+        As = 2 * 850 + 183 * 5.6
+        d2 = (As * 235 - 3e5) / 2 / 235 / 100
+        self.assertLess(d2, 8.5)
+        a = 3e5 / (0.85 * 30 * 1375)
+        el = 3e5 * (120 - a / 2 + d2 / 2) + As * 235 * (100 - d2 / 2)   # Denk. 12.18
+        self.assertAlmostEqual(kompozit.moment(self.e, 235, 1375, 120, 52, 30, 3e5)[0] / el, 1, 9)
+
+    def test_uygunluk(self):
+        self.assertEqual(kompozit.uygunluk(D, 8.5), [])
+        k = kompozit.kiris(self.e, 235.0, 5500, 1364, {**D, "h": 100.0, "hs": 75.0})
+        self.assertFalse(k.aktif)
+        self.assertTrue(any("38 mm" in m for m in k.neden) and any("50 mm" in m for m in k.neden))
+        self.assertTrue(any("en çok 900" in m for m in kompozit.uygunluk({**D, "ara": 1300.0}, 8.5)))
+        self.assertFalse(kompozit.kiris(self.e, 235.0, 5500, 1364, {**D, "ara": 850.0}).aktif)   # etkilesim %50 alti
+
+    def test_kiris(self):
+        k = kompozit.kiris(self.e, 235.0, 5500, 1364, D)
+        self.assertTrue(k.aktif)
+        self.assertEqual((k.n, k.b), (6, 1364))
+        self.assertGreater(k.Md, 1.8 * celik.egilme_y(self.e, 235, 1.0))
+        self.assertTrue(self.e.k.Iy < k.I2 < k.I)
+        self.assertEqual(kompozit.kiris(self.e, 235.0, 5500, 1364, {**D, "dikme": True}).yapim, 0)
+
+    def test_eksik(self):
+        self.assertEqual(kompozit.eksik(kompozit.bos()), [])
+        self.assertEqual(len(kompozit.eksik({**kompozit.bos(), "var": True})), 7)
+
+
+class Portal(unittest.TestCase):
+    """6 m mafsalli IPE300 kiris, q = 10 kN/m; ucta 4M20 8.8, 15 mm levha."""
+
+    @classmethod
+    def setUpClass(cls):
+        with tempfile.TemporaryDirectory() as d:
+            cls.h = oku(Yapay(levha=160).yaz(d))
+        cls.M, q = kur(cls.h), an.bos_yuk()
+        q["ruzgar"]["var"] = False
+        q["deprem"].update(ss=0.5, s1=0.15, zemin="ZC", Rx=4, Ry=4, Dx=2, Dy=2, I=1.0, n=0.3)
+        q["cati"] = {"g": 0, "s": 0, "qr": 0}
+        q["ek"] = [{"cubuk": "b", "durum": "Q", "tur": "yayili", "deger": 10.0, "yon": "-Z", "yer": 0.5}]
+        cls.y, cls.s = q, an.analiz(cls.M, cls.h, q)
+
+    def test_sehim(self):
+        """5 w L^4 / 384 E I = 9.62 mm; sinir 6000/360."""
+        S = sehimler(self.M, self.h, self.s)["b"]
+        el = 5 * 10 * 6000**4 / 384 / 210000 / 8.356e7
+        q = an.sekil(self.s, self.s.durum_u["Q"], self.s.Y.W["Q"])
+        self.assertAlmostEqual(-q[[i == "b" for i, _, _ in self.s.C.meta], :, 2].min() / el, 1, delta=0.03)
+        self.assertEqual(S.L, 6000)
+        self.assertFalse(S.konsol)
+        self.assertAlmostEqual(S.oran, S.mm / 6000 * S.sinir, 6)
+        self.assertNotIn("k0", sehimler(self.M, self.h, self.s))
+
+    def test_civata(self):
+        """Kesme (1.2g + 1.6q) L/2 dort civataya; M20 8.8: 0.75 * 360 * 314.2 = 84.8 kN."""
+        L, say = civatalar(self.M, self.h, self.s, "8.8")
+        self.assertEqual({(x.cubuk, x.adet) for x in L}, {("b", 4)})
+        self.assertAlmostEqual(L[0].dayanim, 84.82, delta=0.05)
+        g = next(-self.s.Y.W["G"][q, 2] for q, (i, _, _) in enumerate(self.s.C.meta) if i == "b")
+        self.assertAlmostEqual(L[0].V, (1.2 * g + 16) * 3, delta=0.5)
+        self.assertAlmostEqual(L[0].oran, L[0].V / 4 / 84.82, delta=0.003)
+        self.assertEqual(civatalar(self.M, self.h, self.s, None)[0], [])
+
+    def test_kolon_oteleme(self):
+        d = self.s.deprem
+        self.assertEqual({(i, q) for i, q, *_ in d["otele"]}, {(k, q) for k in ("k0", "k1") for q in (0, 1)})
+        i, q, h, v, r = d["otele"][0]
+        self.assertAlmostEqual(r, 4 * v / h, 9)               # lambda = 1, R/I = 4
+        y = {**self.y, "deprem": {**self.y["deprem"], "ss3": 0.2, "s13": 0.06}}
+        s = an.analiz(self.M, self.h, y)
+        self.assertAlmostEqual(s.deprem["otele"][0][3], v, 6)
+        self.assertLess(s.deprem["otele"][0][4], r)
+
+    def test_D_katli_deprem(self):
+        np.testing.assert_allclose(self.s.deprem_fD(), 2 * self.s.deprem_f())
+        T = tahkik(self.M, self.h, self.s)
+        self.assertGreater(T["k0"].D, T["k0"].oran)
+
+    def test_rapor(self):
+        from types import SimpleNamespace as N
+        p = N(model=self.M, ham=self.h, yukler=self.y, bolgeler=[])
+        self.h.info["name"] = "<b>T.db1"
+        T, S = tahkik(self.M, self.h, self.s), sehimler(self.M, self.h, self.s)
+        L = [*rapor.tablolar(p, self.s, T, S, civatalar(self.M, self.h, self.s, None)), rapor.mesnet(self.s, self.M)]
+        m = rapor.html_rapor(p, self.s, T, L)
+        self.assertIn("&lt;b&gt;T", m)
+        self.assertIn("ön hesap", m)
+        with tempfile.TemporaryDirectory() as d:
+            rapor.csv_yaz(Path(d) / "a.csv", L)
+            with open(Path(d) / "a.csv", encoding="utf-8-sig", newline="") as f:
+                r = list(csv.reader(f, delimiter=";"))
+        self.assertEqual(r[0], ["Kesit kontrolü"])
+
+
+if __name__ == "__main__":
+    unittest.main()

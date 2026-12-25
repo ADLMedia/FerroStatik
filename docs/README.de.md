@@ -50,9 +50,13 @@ Die Programmoberfläche ist derzeit nur auf Türkisch verfügbar.
 - **Lasten:** Eigengewicht, Nutzlast, Schnee, Wind (TS EN 1991-1-4) und Erdbeben (TBDY 2018). Fehlende Angaben werden nicht angenommen.
 - **Berechnung:** Räumliches Stabwerk mit Gleichgewichtskontrolle bei jedem Lauf.
 - **Stahlnachweise:** Zug, Knicken, Biegung mit Biegedrillknicken, Querkraft und kombinierte Beanspruchung nach der türkischen Stahlbaunorm (ÇYTHYE, LRFD).
+- **Verbundträger:** Optionale Bemessung gelenkig gelagerter Deckenträger mit Kopfbolzendübeln, einschließlich Bauzustand.
+- **Gebrauchstauglichkeit:** Durchbiegungsgrenzen und Stockwerksverschiebung unter Erdbeben (TBDY 4.9.1).
+- **Schrauben:** Abscheren, Lochleibung und Zug an gelenkigen Stabenden für die gewählte Festigkeitsklasse.
+- **Bericht:** PDF-Bericht sowie Ergebnistabellen als `.csv` für Excel.
 - **Projektdatei (`.fstatik`)** und **SAP2000-Export (`.s2k`)**.
 
-Noch nicht enthalten: Verbindungen, Fußplatten, Anker, Fundamente, Stockwerksverschiebungen und Nachweise für kaltgeformte C-/Z-Profile.
+Noch nicht enthalten: Schweißnähte, Anschlussbleche, biegesteife Stirnplatten, Fußplatten, Anker, Fundamente und Nachweise für kaltgeformte C-/Z-Profile.
 
 ---
 

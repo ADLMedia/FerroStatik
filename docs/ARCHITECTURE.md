@@ -14,6 +14,10 @@ Tekla ──StatikBridge.exe──> model.jsonl ──> model/ ──> loads/ + 
 | `ferrostatik/solver/` | 3D frame solver, modal analysis, section properties. |
 | `ferrostatik/analiz.py` | Builds load cases and combinations and runs the analysis. |
 | `ferrostatik/tahkik.py` | Buckling lengths and member checks. |
+| `ferrostatik/kompozit.py` | Composite floor beams with shear studs. |
+| `ferrostatik/sehim.py` | Vertical deflection checks. |
+| `ferrostatik/civata.py` | Bolt checks at pinned member ends. |
+| `ferrostatik/rapor.py` | Result tables, report HTML and CSV export. |
 | `ferrostatik/export/` | SAP2000 `.s2k`. |
 | `ferrostatik/ui/` | PySide6 desktop interface and OpenGL view. |
 

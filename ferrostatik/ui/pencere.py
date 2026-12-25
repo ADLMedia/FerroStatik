@@ -7,19 +7,22 @@ import time
 import traceback
 from pathlib import Path
 
-from PySide6.QtCore import QObject, QRunnable, QStandardPaths, Qt, QThreadPool, Signal, Slot
-from PySide6.QtGui import QAction, QActionGroup, QBrush, QColor, QIcon
+from PySide6.QtCore import QMarginsF, QObject, QRunnable, QSizeF, QStandardPaths, Qt, QThreadPool, QUrl, Signal, Slot
+from PySide6.QtGui import QAction, QActionGroup, QBrush, QColor, QIcon, QPageLayout, QPageSize, QPdfWriter, QTextDocument
 from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDockWidget, QFileDialog, QFormLayout, QLabel,
                                QListWidget, QListWidgetItem, QMainWindow, QMessageBox, QProgressBar, QPushButton, QTableWidget, QTableWidgetItem,
                                QToolBar, QVBoxLayout, QWidget)
 
 from .. import __version__
 from .. import analiz as an
+from .. import rapor
+from ..civata import civatalar
 from ..export import s2k
 from ..solver.cerceve import Oynak, modelden
 from ..model import paylas
 from ..model import proje as pr
 from ..tekla import servis
+from ..sehim import sehimler
 from ..tahkik import tahkik
 from .hesap import Kutu, SonucPaneli, YukPaneli, oklar, sekil_cizgi, yaz
 from .sahne import RENK, Sahne, bicim
@@ -107,6 +110,10 @@ class Pencere(QMainWindow):
         self.a_sec.setEnabled(False)
         self.a_sap = t.addAction("SAP2000'e aktar", self.sap)
         self.a_sap.setEnabled(False)
+        self.a_pdf = t.addAction("PDF rapor", self.pdf)
+        self.a_csv = t.addAction("Excel'e aktar", self.excel)
+        for a in (self.a_pdf, self.a_csv):
+            a.setEnabled(False)
 
     def _dok(self, ad, w, yer):
         d = QDockWidget(ad, self)
@@ -482,7 +489,8 @@ class Pencere(QMainWindow):
         if self.sonuc is not None:
             self.sonuclar.bosalt("Yük veya model değişti, eski sonuçlar silindi. Yeniden “Analiz et”e basın.")
         self.sonuc = None
-        self.a_sap.setEnabled(False)
+        for a in (self.a_sap, self.a_pdf, self.a_csv):
+            a.setEnabled(False)
         self.a_zor.setChecked(False)
         self.a_zor.setEnabled(False)
         self.sahne.oran = None
@@ -526,7 +534,7 @@ class Pencere(QMainWindow):
         def is_():
             try:
                 s = an.analiz(p.model, p.ham, y, B=p.bolgeler)
-                return s, tahkik(p.model, p.ham, s, p.kararlar["boy"]) if s.t2 else {}
+                return s, tahkik(p.model, p.ham, s, p.kararlar["boy"]) if s.t2 else {}, sehimler(p.model, p.ham, s), civatalar(p.model, p.ham, s, y["civata"].get("sinif"))
             except Oynak as x:
                 return x
 
@@ -543,12 +551,15 @@ class Pencere(QMainWindow):
             if p is not self.proje or y != json.loads(json.dumps(p.yukler)):
                 self.statusBar().showMessage("Analiz sırasında yük değişti; yeniden “Analiz et”e basın.", 8000)
                 return
-            s, T = s
+            s, T, S, civ = s
             self.sonuc = s
             self.sonuclar.kur(s, p)
+            self.civ = civ
+            self.sonuclar.ek_kur(rapor.tablolar(p, s, T, S, civ), S, civ[0])
             self.a_zor.setChecked(True)
             self._tahkik(T)
-            self.a_sap.setEnabled(True)
+            for a in (self.a_sap, self.a_pdf, self.a_csv):
+                a.setEnabled(True)
             self.dok_sonuc.raise_()
             self._bilgi(self.secili)
             if T:
@@ -583,6 +594,48 @@ class Pencere(QMainWindow):
         if yol:
             s, M = self.sonuc, self.proje.model
             self.calis(lambda: s2k.yaz(yol, M, s.C, s.Y, s.birlesim, s.deprem and s.deprem["m"]), lambda _: self.statusBar().showMessage("SAP2000 dosyası yazıldı: " + yol, 15000), "Yazılıyor…")
+
+    def _tablolar(self):
+        s, p, q = self.sonuc, self.proje, self.sonuclar
+        return [*rapor.tablolar(p, s, q.T, q.S, self.civ), rapor.mesnet(s, p.model)]
+
+    def _kaydet_yeri(self, baslik, ek, tur):
+        return QFileDialog.getSaveFileName(self, baslik, str(_masaustu() / (self.proje.ham.info["name"].removesuffix(".db1") + ek)), tur)[0]
+
+    def pdf(self):
+        yol = self._kaydet_yeri("PDF rapor", " - on hesap.pdf", "PDF (*.pdf)")
+        if yol:
+            self._yazdir(lambda: self.pdf_yaz(yol), yol)
+
+    def excel(self):
+        yol = self._kaydet_yeri("Tabloları kaydet", " - tablolar.csv", "Excel'in açtığı tablo (*.csv)")
+        if yol:
+            self._yazdir(lambda: rapor.csv_yaz(yol, self._tablolar()), yol)
+
+    def _yazdir(self, f, yol):
+        try:
+            f()
+        except OSError:
+            QMessageBox.warning(self, "Kaydedilemedi", "Dosya yazılamadı. Başka bir programda açıksa kapatıp yeniden deneyin.")
+            return
+        self.statusBar().showMessage("Kaydedildi: " + yol, 15000)
+
+    def pdf_yaz(self, yol):
+        self.sahne.makeCurrent()
+        d = QTextDocument()
+        d.addResource(QTextDocument.ResourceType.ImageResource, QUrl("model.png"), self.sahne.resim())
+        d.setHtml(rapor.html_rapor(self.proje, self.sonuc, self.sonuclar.T, self._tablolar(), ["model.png"], __version__))
+        y = QPdfWriter(str(yol))
+        y.setPageSize(QPageSize(QPageSize.PageSizeId.A4))
+        y.setPageOrientation(QPageLayout.Orientation.Landscape)
+        y.setPageMargins(QMarginsF(12, 12, 12, 12), QPageLayout.Unit.Millimeter)
+        y.setTitle("FerroStatik - statik ön hesap")
+        y.setResolution(150)
+        d.documentLayout().setPaintDevice(y)
+        d.setPageSize(QSizeF(y.width(), y.height()))
+        d.print_(y)
+        if not Path(yol).exists() or Path(yol).stat().st_size < 1000:
+            raise OSError("PDF yazilamadi")
 
     def teklada(self):
         ids, o = list(self.sahne.secim), self.oturum

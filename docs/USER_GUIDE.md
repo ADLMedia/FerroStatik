@@ -13,16 +13,28 @@ FerroStatik ön hesap içindir. Resmi hesap ve onay statik sorumlusuna aittir.
 ## 3. Yükler
 Bilinmeyen kutu boş bırakılır; program değer uydurmaz ve eksikleri listeler. Yük yoksa `0` yazılır. `SS`, `S1` ve zemin sınıfı AFAD haritasından ve zemin raporundan; `R` ve `D` katsayıları statik sorumlusundan alınmalıdır.
 
+İsteğe bağlı girişler:
+- **Stud'lu (kompozit) hesap:** Kat döşemesi için kalınlık, hadve, beton sınıfı ve stud ölçüleri girilir. Yalnız iki ucu mafsallı I kirişlere uygulanır. Ölçüler yönetmelik koşullarını sağlamazsa stud'lar hesaba katılmaz ve nedeni kirişin bilgisinde yazar.
+- **Cıvata sınıfı:** Cıvatanın başında yazar (örnek: 8.8). Seçilmezse cıvata kontrolü yapılmaz.
+- **SS ve S1 (DD-3):** Yalnız kat ötelemesinde kullanılır. Boş bırakılırsa sonuç güvenli tarafta kalır.
+
 ## 4. Sonuçlar
 | Sekme | İçerik |
 | :--- | :--- |
 | Özet | Kontrol sonucu, varsayımlar ve hesaba katılmayanlar |
 | Kesit kontrolü | Her profil için en zorlanan çubuk |
+| Sehim | Kiriş, makas ve aşıkların düşey sehimi ile yönetmelik sınırı |
+| Cıvata | Mafsallı uçlarda cıvata kesmesi, delik ezilmesi ve cıvata çekmesi |
+| Kat ötelemesi | Depremde kolon ötelemesi ve TBDY 4.9.1 sınırı; rüzgârda bilgi amaçlı öteleme |
 | Çubuk kuvvetleri | En büyük eksenel kuvvet, kesme ve momentler |
 | Mesnet tepkileri | Temele aktarılan kuvvetler |
 | Deprem modları | Periyotlar ve kütle katılımları |
 
 **Şekil değiştirme:** Listeden bir yük durumu seçilir. **Büyütme** kutusu şeklin kaç kat büyütüldüğünü gösterir; değer elle yazılabilir. **Otomatik** uygun değeri seçer, **Gerçek (1 kat)** hareketi büyütmeden çizer. Fare bir çubuğun üstüne getirilince o noktanın hareketi mm olarak yazılır. Büyütme yalnız çizimi etkiler, mm değerleri her zaman gerçektir.
+
+**D ile büyütülmüş deprem:** TBDY 9.7.2, çaprazlı çerçevelerin kolon ve kirişlerinde deprem kuvvetinin `D` ile büyütülmesini ister. Program bu oranı ayrıca hesaplar; sınırı aşan varsa **Özet** sekmesinde yazar. Kolonların eksenel kuvvetinde `D` katı deprem doğrudan doluluğa girer.
+
+**PDF rapor** yükleri, 3B görüntüyü, sonuç tablolarını ve kabulleri tek belgede toplar. **Excel'e aktar** aynı tabloları `.csv` olarak kaydeder.
 
 **Doluluk** 1,00'i aşarsa çubuk, girilen yükler ve yapılan kabullerle yetersizdir.
 
@@ -38,10 +50,11 @@ Bilinmeyen kutu boş bırakılır; program değer uydurmaz ve eksikleri listeler
 Program tutulma noktalarını modeldeki bağlantılardan bulur. Yanlış bulunan boy, parça seçilip `Ly`, `Lz` veya `Lb` kutusuna yazılarak düzeltilir. Kutu boşaltılırsa otomatik değere dönülür.
 
 ## 6. Hesaba katılmayanlar
-- Birleşimler, taban plakaları, ankrajlar ve temeller
-- TBDY Bölüm 9 koşulları ve göreli kat ötelemesi
+- Kaynaklar, levhalar, moment aktaran alın levhaları ve cıvatada kaldırma (prying) etkisi
+- Taban plakaları, ankrajlar ve temeller
+- TBDY Bölüm 9'un enkesit, ek ve birleşim detayı kuralları
 - Soğuk şekillendirilmiş C/Z profillerin kesit kontrolü
-- Kirişlerin betonla birlikte (kompozit) çalışması ve çatı kaplamasının diyafram etkisi
+- Sürekli veya rijit uçlu kirişlerde kompozit çalışma, betonun sünmesi ve çatı kaplamasının diyafram etkisi
 - Guselerin SAP2000 dosyasına aktarımı (programın kendi hesabında guse vardır)
 - Cıvata deliği kaybı ve çubuk burulması
 - Moment dağılımının olumlu etkisi (`Cb = 1` alınır)

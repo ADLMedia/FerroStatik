@@ -52,6 +52,10 @@ Sonraki açılışlarda `FerroStatik.bat` yeterlidir. Tekla modeliniz açıkken 
 | **Kesit kontrolü** | Çelik Yapılar Yönetmeliği'ne göre çekme, burkulma, yanal burkulmalı eğilme, kesme ve bileşik etki. Genel analiz yöntemi kullanılır. Burkulma boyları modelden bulunur, elle düzeltilebilir. |
 | **3B görünüm** | Katı ve hesap modeli, zorlanma renkleri, şekil değiştirme, titreşim modları, yük okları. |
 | **Proje dosyası (`.fstatik`)** | Model, seçimler ve yükler tek dosyada. Tekla olmayan bilgisayarda açılır. Bilgisayar yolları yazılmaz. |
+| **Stud'lu kiriş** | İki ucu mafsallı döşeme kirişlerinde isteğe bağlı kompozit hesap: kısmi etkileşim, detay koşulları ve beton dökülürken çelik kiriş kontrolü. |
+| **Sehim ve öteleme** | Düşey sehim sınırları, depremde kat ötelemesi (TBDY 4.9.1), rüzgârda bilgi amaçlı öteleme. |
+| **Cıvata** | Mafsallı uçlarda, seçilen cıvata sınıfıyla kesme, delik ezilmesi ve çekme. |
+| **Rapor** | 3B görüntü, yükler, sonuçlar ve kabullerle PDF rapor; Excel için `.csv` tablolar. |
 | **SAP2000 aktarımı** | Geometri, kesit, mafsal, statik yük ve birleşimleri içeren `.s2k` dosyası. |
 
 ---
@@ -68,7 +72,7 @@ Sonraki açılışlarda `FerroStatik.bat` yeterlidir. Tekla modeliniz açıkken 
 
 ## Kapsam Dışı
 
-Birleşimler, taban plakaları, ankrajlar, temeller, göreli kat ötelemesi ve TBDY Bölüm 9 koşulları henüz kontrol edilmez. Soğuk şekillendirilmiş C/Z profiller hesaba girer, kesit kontrolü yapılmaz. Tam liste [Kullanım Kılavuzu](USER_GUIDE.md)'ndadır.
+Kaynaklar, birleşim levhaları, moment aktaran alın levhaları, taban plakaları, ankrajlar, temeller ve TBDY Bölüm 9 detay kuralları henüz kontrol edilmez. Soğuk şekillendirilmiş C/Z profiller hesaba girer, kesit kontrolü yapılmaz. Tam liste [Kullanım Kılavuzu](USER_GUIDE.md)'ndadır.
 
 ## Belgeler
 [Kullanım Kılavuzu](USER_GUIDE.md) | [Mimari](ARCHITECTURE.md) | [Değişiklikler](CHANGELOG.md) | [Sürüm Süreci](RELEASE_PROCESS.md)

@@ -27,6 +27,7 @@ class Tahkik:
     Pc: float = 0.0              # belirleyen eksenel dayanim kN
     Mc: float = 0.0              # kuvvetli eksen moment dayanimi kNm
     cekme: float = 0.0           # yalniz cekme orani
+    D: float = 0.0               # D ile buyutulmus depremde N + M orani (TBDY 9.7.2, caprazli sistem)
     notlar: list = field(default_factory=list)
 
 
@@ -154,10 +155,31 @@ def _uc_moment(f, w, x0, x1, iv, im, sg):
 
 def tahkik(M, h, s, boylar=None):
     """{cubuk: Tahkik}. s: analiz.Sonuc; s.t2 genel analiz yontemi ic kuvvetleri. boylar: {cubuk: {y, z, b}} elle girilen burkulma boylari (mm)."""
-    boylar = boylar or {}
-    C, f, ek = s.C, s.t2["f"], s.t2["ek"]                     # ek: isareti bilinmeyen kisim (deprem + fiktif yuk)
+    boylar, B, ek = boylar or {}, Boylar(M, h), s.t2["ek"]
+    T, _ = _kontrol(M, h, s, boylar, B, ek)
+    if s.deprem:
+        ek = ek.copy()
+        fark = s.deprem_fD() - s.deprem_f()
+        for k, (_, _, e) in enumerate(s.birlesim):
+            if e:
+                ek[:, :, k] += fark
+        T2, N = _kontrol(M, h, s, boylar, B, ek)
+        for i, x in T.items():
+            c = M.cubuklar[i]
+            if x.oran is None or c.tur not in ("kolon", "makas", "kiris"):
+                continue
+            x.D = T2[i].oran
+            if c.tur == "kolon" and N[i][0] > x.oran:        # TBDY 9.3.1.3(b): kolonda D katli depremin eksenel kuvveti, momentsiz
+                x.oran, x.birlesim, x.neden = N[i][0], N[i][1], "Eksenel kuvvet, D katı deprem"
+                x.N, x.My, x.Mz = N[i][2] / 1e3, 0.0, 0.0
+    return T
+
+
+def _kontrol(M, h, s, boylar, B, ek):
+    """({cubuk: Tahkik}, {cubuk: (yalniz eksenel oran, birlesim, N)}). ek: isareti bilinmeyen kisim (deprem + fiktif yuk)."""
+    C, f = s.C, s.t2["f"]
     w = np.stack([np.einsum("eij,ej->ei", C.R3, sum((v * s.Y.W[a] for a, v in k.items() if a in s.Y.W), np.zeros((len(C.el), 3)))) for _, k, _ in s.birlesim], -1)
-    B, ks, out, kabul = Boylar(M, h), {}, {}, {}
+    ks, out, kabul = {}, {}, {}
     n = len(C.el)
     P = np.full((n, 6), np.inf)                               # Pc, Pt, My+ , My-, Mz, (bos)
     V = np.full((n, 2), np.inf)
@@ -197,6 +219,9 @@ def tahkik(M, h, s, boylar=None):
             kabul[an] = (Pc, celik.cekme(e, Fy), celik.egilme_y(e, Fy, Lu), celik.egilme_y(e, Fy, La), celik.egilme_z(e, Fy, max(Ly, Lz)), lam, celik.kesme(e, Fy), (Ly, Lz))
         v = kabul[an]
         P[q, :5] = np.maximum(v[:5], 1e-3)
+        km = s.kompozit.get(i)
+        if km and km.aktif:                                  # beton basincta: yalniz ust baslik basinci (pozitif moment)
+            P[q, 2] = max(P[q, 2], km.Md)
         V[q] = np.maximum(v[6], 1e-3)
         bilgi[q] = (e.tip, orgu, v[5], (Ly, Lz, Lu, La))
     var = np.array([b is not None for b in bilgi])
@@ -241,6 +266,11 @@ def tahkik(M, h, s, boylar=None):
     R = np.stack([rb, rc, rv])
     en = R.max((0, 2))
     salt = (Nc / p(1)).max(1)
+    Ne, a = {}, np.stack([Nb / p(0), Nc / p(1)])
+    for q in np.flatnonzero(var):
+        t, k = np.unravel_index(int(a[:, q].argmax()), a[:, q].shape)
+        if C.meta[q][0] not in Ne or a[t, q, k] > Ne[C.meta[q][0]][0]:
+            Ne[C.meta[q][0]] = (float(a[t, q, k]), s.birlesim[k][0], float((Nb if t == 0 else -Nc)[q, k]))
     for q in np.flatnonzero(var):
         i = C.meta[q][0]
         if i in out and out[i].oran is not None and out[i].oran >= en[q]:
@@ -277,8 +307,16 @@ def tahkik(M, h, s, boylar=None):
             x.notlar.append(f"Basınçta burkulan çapraz. Yalnız çekmeye çalışacaksa yükün tamamı karşı çapraza kalır; çekme oranı bugünkü modelde {x.cekme:.2f}, yaklaşık iki katına çıkar.")
         if getattr(M, "guse", {}).get(i):
             x.notlar.append("Uçtaki guse hesaba katıldı.")
-        if x.oran > 1 and i in s.ust_tutulu and M.cubuklar[i].tur == "kiris":
+        km = s.kompozit.get(i)
+        if km:
+            if km.aktif:
+                x.notlar.append(f"Stud'lu (kompozit) kiriş olarak hesaplandı: yarım açıklıkta {km.n} stud, etkileşim %{min(km.etkilesim, 1) * 100:.0f}, moment dayanımı {km.Md / 1e6:.0f} kNm.")
+            else:
+                x.notlar.append("Stud'lar hesaba katılamadı: " + "; ".join(km.neden) + ".")
+            if km.yapim > x.oran:
+                x.oran, x.neden, x.birlesim, x.My = km.yapim, "Beton dökülürken eğilme (dikmesiz)", "Yapım aşaması", km.yapim * celik.egilme_y(ks[M.cubuklar[i].profil][0], celik.akma(M.cubuklar[i].malzeme, 10), 1.0) / 1e6
+        elif x.oran > 1 and i in s.ust_tutulu and M.cubuklar[i].tur == "kiris":
             x.notlar.append("Çelik profil tek başına alındı. Betonla birlikte (kompozit) çalışma sayılmadı; bunun için kirişe kayma çivisi (stud) gerekir.")
         if boylar.get(i):
             x.notlar.append("Burkulma boyunu siz girdiniz.")
-    return out
+    return out, Ne

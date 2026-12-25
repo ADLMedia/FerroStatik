@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from . import kompozit
 from .codes import tr
 from .model.kur import KAPLAMA
 from .loads.alan import bolgeler, elemana
@@ -28,7 +29,8 @@ class Eksik(ValueError):
 
 def bos_yuk():
     return {"cati": {"g": None, "s": None, "qr": None, "tutulu": False}, "kat": {}, "ruzgar": {"var": True, "vb": None, "arazi": None, "cephe": {}, "cpe": None},
-            "deprem": {"var": True, "ss": None, "s1": None, "zemin": None, "Rx": None, "Ry": None, "Dx": None, "Dy": None, "I": None, "n": None}, "ek": []}
+            "deprem": {"var": True, "ss": None, "s1": None, "zemin": None, "Rx": None, "Ry": None, "Dx": None, "Dy": None, "I": None, "n": None, "ss3": None, "s13": None},
+            "civata": {"sinif": None}, "ek": []}
 
 
 def eksikler(y, B):
@@ -41,6 +43,9 @@ def eksikler(y, B):
         if b.tur == "kat":
             k = y["kat"].get(b.ad, {})
             e += [f"{b.baslik}: {ad}" for q, ad in (("g", "döşeme ağırlığı"), ("q", "hareketli yük")) if k.get(q) is None]
+            e += [f"{b.baslik}, stud'lu hesap: {ad}" for ad in kompozit.eksik(k.get("kompozit") or {})]
+            q = k.get("kompozit") or {}
+            e += [f"{b.baslik}, stud'lu hesap: {ad} sıfırdan büyük olmalı" for a, ad in kompozit.ALAN if q.get("var") and a != "hr" and q.get(a) is not None and q[a] <= 0]
     r = y["ruzgar"]
     if r["var"]:
         e += ["Rüzgâr hızı"] * (r["vb"] is None) + ["Arazi türü"] * (r["arazi"] is None)
@@ -192,6 +197,8 @@ class Sonuc:
     denge: float = 0.0
     varsayim: list = field(default_factory=list)
     ust_tutulu: set = field(default_factory=set)   # ust basligi doseme ya da kaplamayla tutulan cubuklar
+    kompozit: dict = field(default_factory=dict)   # {cubuk: Kompozit}: stud'lu doseme kirisleri
+    otele: list = field(default_factory=list)      # ruzgarda kolon otelemesi: (cubuk, birlesim, yukseklik, mm)
     t2: dict | None = None       # genel analiz yontemi (azaltilmis rijitlik + fiktif yuk) ic kuvvetleri; kesit tahkiki icin
 
     def zarf(self):
@@ -205,6 +212,11 @@ class Sonuc:
     def deprem_f(self):
         a, b = self.deprem["f"]
         return np.maximum(a + 0.3 * b, 0.3 * a + b)          # TBDY Denk. 4.9
+
+    def deprem_fD(self):
+        """Dayanim fazlaligi katsayisi D ile buyutulmus deprem (TBDY 9.2.6)."""
+        a, b = (f * d for f, d in zip(self.deprem["f"], self.deprem["D"]))
+        return np.maximum(a + 0.3 * b, 0.3 * a + b)
 
 
 def analiz(M, h, y, ilerle=lambda s: None, B=None) -> Sonuc:
@@ -220,6 +232,7 @@ def analiz(M, h, y, ilerle=lambda s: None, B=None) -> Sonuc:
     for b in B:
         if b.tur == "kat" and y["kat"].get(b.ad, {}).get("diyafram"):
             C.diyafram.append(sorted({n for i in b.tum for _, n in M.cubuklar[i].dugum if abs(M.dugumler[n][2] - b.kot) < 400}))
+    C.parca = kolon_parcalari(M, [b.kot for b in B if b.tur == "kat"])
     Y = yukle(M, h, C, B, y)
     durum = sorted(set(Y.W) | set(Y.F), key=list(DURUM).index)
     sp_ = None
@@ -280,7 +293,13 @@ def analiz(M, h, y, ilerle=lambda s: None, B=None) -> Sonuc:
     s.ust_tutulu = {i for b in B if b.tur == "kat" and y["kat"].get(b.ad, {}).get("diyafram") for i in b.tum if M.cubuklar[i].tur == "kiris" and M.cubuklar[i].yerel[2] > 0.9}
     if y["cati"].get("tutulu"):
         s.ust_tutulu |= {i for b in B if b.tur == "cati" for i in b.pay if M.cubuklar[i].tur == "asik" and M.cubuklar[i].yerel[2] > 0}
+    s.kompozit = kompozit.bul(M, h, C, B, y)
+    for a in [a for a in durum if a[:2] in ("W+", "W-")]:    # CYTHYE 15.1 (4): G + 0.5Q + W
+        v = s.durum_u["G"] + s.durum_u[a] + (0.5 * s.durum_u["Q"] if "Q" in s.durum_u else 0)
+        s.otele += [(i, f"G + 0.5Q + {a}", yk_, float(np.hypot(*(v[6 * n2 + q] - v[6 * n1 + q] for q in (0, 1))))) for i, n1, n2, yk_ in C.parca]
     s.t2 = _genel(C, bir, TW, WW, P, dep, s)
+    if not all(np.isfinite(v).all() for v in (s.f, s.u, *([dep["f"][0], dep["f"][1]] if dep else []), *([s.t2["f"], s.t2["ek"]] if s.t2 else []))):
+        raise RuntimeError("Hesapta geçersiz sayı oluştu. Sonuç güvenilir olmadığı için gösterilmiyor.")
     s.pdelta, s.durum_yuk = ek, {a: yk[:, k] / 1e3 for k, a in enumerate(durum)}
     if C.kaba:
         s.varsayim.append("Kesit değerleri Tekla'da yok, dış ölçülerden yaklaşık alındı: " + ", ".join(C.kaba))
@@ -293,7 +312,7 @@ def analiz(M, h, y, ilerle=lambda s: None, B=None) -> Sonuc:
     s.varsayim += [f"{n} parça (hazır merdiven vb.) hesaba girmedi; ağırlıkları ve taşıdıkları yük elle eklenmeli."] * bool(n)
     n = len(M.haric) - n
     s.varsayim += [f"{n} kaplama paneli çubuk sayılmadı; ağırlıkları “Kaplama ağırlığı” kutusuna girilen değerle hesaba girer."] * bool(n)
-    s.varsayim += ["Birleşimler (cıvata, kaynak, levha), taban plakası, ankraj ve temel kontrol edilmiyor. Deprem için TBDY Bölüm 9 (kapasite tasarımı) ve göreli kat ötelemesi de kontrol edilmiyor."]
+    s.varsayim += ["Kaynaklar, levhalar, moment aktaran alın levhaları, taban plakası, ankraj ve temel kontrol edilmiyor. TBDY Bölüm 9'dan yalnız kolonların D ile büyütülmüş eksenel kuvveti ve cıvata kuvvetleri kullanılıyor; enkesit sınırları, ek ve birleşim detayı kuralları kontrol edilmiyor."]
     return s
 
 
@@ -330,6 +349,22 @@ def _genel(C, bir, TW, WW, P, dep, s):
     return {"f": f, "ek": ek, "b2": float(b2)}
 
 
+def kolon_parcalari(M, kotlar):
+    """Kolonlarin kat kotlari arasindaki parcalari: [(cubuk, alt dugum, ust dugum, yukseklik)]."""
+    out = []
+    for c in M.cubuklar.values():
+        if c.tur != "kolon" or c.id in M.bagsiz or len(c.dugum) < 2:
+            continue
+        D = sorted((float(M.dugumler[n][2]), n) for _, n in c.dugum)
+        v = [D[0]]
+        for z, n in D[1:-1]:
+            if any(abs(z - k) < 400 for k in kotlar) and z - v[-1][0] > 1500 and D[-1][0] - z > 1500:
+                v.append((z, n))
+        v.append(D[-1])
+        out += [(c.id, a[1], b[1], b[0] - a[0]) for a, b in zip(v, v[1:]) if b[0] - a[0] > 1500]
+    return out
+
+
 def _deprem(M, C, Y, d, S):
     """Mod birlestirme (TBDY 4.8.2, EK 4B), taban kesmesi buyutmesi 4.8.4, %5 dismerkezlik 4.5.10."""
     n = len(C.X)
@@ -350,7 +385,7 @@ def _deprem(M, C, Y, d, S):
     mt = m.sum()
     H = (M.dugumler[:, 2].max() - min(M.dugumler[q][2] for q in M.mesnetler)) / 1000
     TpA = tr.CT_CELIK * H**0.75
-    out = {"T": T, "oran": oran, "W_kN": mt * tr.G0, "TpA": TpA, "SDS": S.SDS, "SD1": S.SD1, "TB": S.TB, "m": m, "yon": [], "sekil": [], "f": [], "u": [], "R": {}}
+    out = {"T": T, "oran": oran, "W_kN": mt * tr.G0, "TpA": TpA, "SDS": S.SDS, "SD1": S.SD1, "TB": S.TB, "m": m, "D": (d["Dx"], d["Dy"]), "otele": [], "yon": [], "sekil": [], "f": [], "u": [], "R": {}}
     kare = lambda A: np.sqrt(np.maximum(np.einsum("...k,kl,...l->...", A, ro, A, optimize=True), 0))
     Rmod = C.K @ U
     for q in (0, 1):
@@ -370,9 +405,19 @@ def _deprem(M, C, Y, d, S):
         hz = m * np.maximum(X[:, 2] - X[:, 2].min(), 0)
         kol = X[:, c] - (hz @ X[:, c]) / hz.sum()
         P = np.zeros(6 * n)
-        P[q::6] = hz * kol / (hz @ kol**2) * Vte * 0.05 * L
+        if hz @ kol**2 > 1e-6 * hz.sum() * max(L, 1.0) ** 2:    # butun kutle ayni hizadaysa (tek cerceve) burulma kolu yok
+            P[q::6] = hz * kol / (hz @ kol**2) * Vte * 0.05 * L
         ue, Re = C.coz(P)
         f, u = f + np.abs(C.kuvvet(ue[:, 0])), u + np.abs(ue[:, 0])
+        # goreli kat otelemesi 4.9.1: en az taban kesmesi buyutmesi (be) girmez
+        if C.parca:
+            n1, n2 = (6 * np.array([p[k] for p in C.parca]) + q for k in (1, 2))
+            du = kare((U[n2] - U[n1]) * sd) + np.abs(ue[n2, 0] - ue[n1, 0])
+            lam = 1.0
+            if d.get("ss3") and d.get("s13"):                # DD-3 / DD-2 spektral ivme orani
+                lam = min(tr.Spektrum(d["ss3"], d["s13"], d["zemin"]).Sae(Tp) / S.Sae(Tp), 1.0)
+            out["otele"] += [(p[0], q, p[3], float(v), float(lam * R_ / d["I"] * v / p[3])) for p, v in zip(C.parca, du)]
+            out["lam"] = max(out.get("lam", 0.0), lam)
         out["f"].append(f)
         out["u"].append(u)
         tr_ = C.mesnet_tepkisi(Rmod * sd)
