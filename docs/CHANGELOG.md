@@ -20,6 +20,7 @@ Bu dosya **FerroStatik** projesindeki önemli değişiklikleri [Keep a Changelog
 ### Düzeltmeler (Fixed)
 - Guseli kiriş ve makaslar ile bağlandıkları kolonlarda doluluk oranı olduğundan yüksek çıkıyordu.
 - Bütün kütlesi aynı hizada olan yapıda (tek çerçeve) deprem kuvvetleri geçersiz sayı oluyordu. Hesapta geçersiz sayı oluşursa artık sonuç gösterilmez.
+- Pencerenin altında ikinci bir sekme çubuğu görünüyordu.
 - Titreşim modlarında gerçek karşılığı olmayan mm değeri artık yazılmaz.
 
 ## [0.3.0] - 2026-12-25

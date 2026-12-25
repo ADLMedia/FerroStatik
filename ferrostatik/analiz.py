@@ -30,7 +30,7 @@ class Eksik(ValueError):
 def bos_yuk():
     return {"cati": {"g": None, "s": None, "qr": None, "tutulu": False}, "kat": {}, "ruzgar": {"var": True, "vb": None, "arazi": None, "cephe": {}, "cpe": None},
             "deprem": {"var": True, "ss": None, "s1": None, "zemin": None, "Rx": None, "Ry": None, "Dx": None, "Dy": None, "I": None, "n": None, "ss3": None, "s13": None},
-            "civata": {"sinif": None}, "ek": []}
+            "civata": {"sinif": None, "dis_disarida": False}, "ek": []}
 
 
 def eksikler(y, B):

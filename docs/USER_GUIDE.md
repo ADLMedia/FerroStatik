@@ -15,7 +15,7 @@ Bilinmeyen kutu boş bırakılır; program değer uydurmaz ve eksikleri listeler
 
 İsteğe bağlı girişler:
 - **Stud'lu (kompozit) hesap:** Kat döşemesi için kalınlık, hadve, beton sınıfı ve stud ölçüleri girilir. Yalnız iki ucu mafsallı I kirişlere uygulanır. Ölçüler yönetmelik koşullarını sağlamazsa stud'lar hesaba katılmaz ve nedeni kirişin bilgisinde yazar.
-- **Cıvata sınıfı:** Cıvatanın başında yazar (örnek: 8.8). Seçilmezse cıvata kontrolü yapılmaz.
+- **Cıvata sınıfı:** Cıvatanın başında yazar (örnek: 8.8). Seçilmezse cıvata kontrolü yapılmaz. Cıvatanın dişsiz gövdesi kesme düzlemini geçiyorsa **Dişler kesme düzleminin dışında** işaretlenir; emin değilseniz boş bırakın.
 - **SS ve S1 (DD-3):** Yalnız kat ötelemesinde kullanılır. Boş bırakılırsa sonuç güvenli tarafta kalır.
 
 ## 4. Sonuçlar

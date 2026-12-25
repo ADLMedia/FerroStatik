@@ -100,14 +100,14 @@ def _gruplar(M, h):
     return out, rijit
 
 
-def civatalar(M, h, s, sinif):
+def civatalar(M, h, s, sinif, dis_disarida=False):
     """([Civata], {"rijit": n, "ince": n}). sinif: butun civatalar icin '8.8' gibi; bos ise kontrol yok."""
     G, rijit = _gruplar(M, h)
     say = {"rijit": len(rijit), "bakilmayan": 0}
     if sinif not in FUB:
         return [], say
     Fub = FUB[sinif]
-    Fnt, Fnv = 0.75 * Fub, 0.45 * Fub                        # Denk. 13.7, 13.8 (dis kayma duzleminde: guvenli taraf)
+    Fnt, Fnv = 0.75 * Fub, (0.563 if dis_disarida and sinif in YUKSEK else 0.45) * Fub   # Denk. 13.7, 13.8; normal civatada dis hep kesme duzleminde sayilir
     C, capraz = s.C, Boylar(M, h).capraz
     son = {}
     for q, (i, a, b) in enumerate(C.meta):

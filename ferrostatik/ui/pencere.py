@@ -210,9 +210,13 @@ class Pencere(QMainWindow):
         self.sonuclar.gorunum.connect(self.sekil_goster)
         self.sonuclar.sec.connect(self.sonuc_git)
         self.dok_sonuc = self._dok("Sonuçlar", self.sonuclar, Qt.DockWidgetArea.BottomDockWidgetArea)
-        self.tabifyDockWidget(self.dok_sorun, self.dok_sonuc)
-        self.dok_sorun.raise_()
-        self.resizeDocks([self.dok_sorun], [230], Qt.Orientation.Vertical)
+
+    def showEvent(self, e):
+        super().showEvent(e)
+        if self.dok_sonuc not in self.tabifiedDockWidgets(self.dok_sorun):   # pencere gorunmeden yapilinca Qt altta fazladan bir sekme cubugu birakiyor
+            self.tabifyDockWidget(self.dok_sorun, self.dok_sonuc)
+            self.dok_sorun.raise_()
+            self.resizeDocks([self.dok_sorun], [230], Qt.Orientation.Vertical)
 
     # ---- arka plan
     def calis(self, f, bitti, mesaj):
@@ -534,7 +538,7 @@ class Pencere(QMainWindow):
         def is_():
             try:
                 s = an.analiz(p.model, p.ham, y, B=p.bolgeler)
-                return s, tahkik(p.model, p.ham, s, p.kararlar["boy"]) if s.t2 else {}, sehimler(p.model, p.ham, s), civatalar(p.model, p.ham, s, y["civata"].get("sinif"))
+                return s, tahkik(p.model, p.ham, s, p.kararlar["boy"]) if s.t2 else {}, sehimler(p.model, p.ham, s), civatalar(p.model, p.ham, s, y["civata"].get("sinif"), y["civata"].get("dis_disarida"))
             except Oynak as x:
                 return x
 

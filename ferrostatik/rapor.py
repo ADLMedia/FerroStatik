@@ -57,7 +57,7 @@ def sehim(S, M):
     return t
 
 
-def civata(L, say, M, sinif):
+def civata(L, say, M, sinif, dis_disarida=False):
     t = Tablo("Cıvata", ["Parça", "Profil", "Cıvata", "Oran", "Belirleyen", "Birleşim", "N kN", "V kN", "Dayanım kN/adet", "Uç sayısı"])
     if not sinif:
         t.not_ = "Cıvata sınıfı seçilmedi. Yükler bölümünden seçip yeniden analiz edin."
@@ -70,7 +70,7 @@ def civata(L, say, M, sinif):
         o, i, x = max(v, key=lambda q: q[0])
         t.satir.append((o, i, [*k, yaz(o), x.neden, x.birlesim, yaz(x.N, 1), yaz(x.V, 1), yaz(x.dayanim, 1), _adet(v)]))
     t.satir.sort(key=lambda q: -q[0])
-    t.not_ = (f"Sınıf {sinif}, cıvata dişinin kesme düzleminde olduğu kabul edildi. Depremde kuvvet D katıyla alındı (TBDY 9.7.2). Yalnız mafsallı uçlar kontrol edilir: {say['rijit']} moment aktaran uç ile "
+    t.not_ = (f"Sınıf {sinif}, cıvata dişinin kesme düzleminin {'dışında' if dis_disarida and sinif in ('8.8', '10.9') else 'içinde'} olduğu kabul edildi. Depremde kuvvet D katıyla alındı (TBDY 9.7.2). Yalnız mafsallı uçlar kontrol edilir: {say['rijit']} moment aktaran uç ile "
               f"{say['bakilmayan']} uca (aşık, karışık bağlantı) bakılmadı. Levha, kaynak ve kaldırma (prying) etkisi dahil değil.")
     if sinif not in ("8.8", "10.9"):
         t.not_ += " TBDY 9.2.3.2, deprem yükü alan elemanların birleşimlerinde 8.8 veya 10.9 cıvata ister."
@@ -102,7 +102,7 @@ def otele(s, M):
 
 def tablolar(p, s, T, S, civ):
     M = p.model
-    return [kesit(T, M), sehim(S, M), civata(*civ, M, p.yukler["civata"].get("sinif")), otele(s, M)]
+    return [kesit(T, M), sehim(S, M), civata(*civ, M, p.yukler["civata"].get("sinif"), p.yukler["civata"].get("dis_disarida")), otele(s, M)]
 
 
 def mesnet(s, M):

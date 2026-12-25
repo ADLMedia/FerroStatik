@@ -106,6 +106,8 @@ class Portal(unittest.TestCase):
         g = next(-self.s.Y.W["G"][q, 2] for q, (i, _, _) in enumerate(self.s.C.meta) if i == "b")
         self.assertAlmostEqual(L[0].V, (1.2 * g + 16) * 3, delta=0.5)
         self.assertAlmostEqual(L[0].oran, L[0].V / 4 / 84.82, delta=0.003)
+        self.assertAlmostEqual(civatalar(self.M, self.h, self.s, "8.8", True)[0][0].dayanim / L[0].dayanim, 0.563 / 0.45, 3)
+        self.assertEqual(civatalar(self.M, self.h, self.s, "5.6", True)[0][0].dayanim, civatalar(self.M, self.h, self.s, "5.6")[0][0].dayanim)
         self.assertEqual(civatalar(self.M, self.h, self.s, None)[0], [])
 
     def test_kolon_oteleme(self):
