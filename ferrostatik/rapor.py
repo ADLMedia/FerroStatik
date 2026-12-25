@@ -123,7 +123,7 @@ def yukler(p):
     for b in p.bolgeler:
         if b.tur == "kat":
             k = y["kat"].get(b.ad, {})
-            o += [(f"{b.baslik}: döşeme ağırlığı", kg(k.get("g"))), (f"{b.baslik}: hareketli yük", kg(k.get("q")))]
+            o += [(f"{b.baslik}: döşeme ağırlığı", kg(k.get("g"))), (f"{b.baslik}: hareketli yük", kg(k.get("q")) + (" (projeden değil, taşıma sınırı olarak bulundu)" if k.get("geri") else ""))]
             q = k.get("kompozit") or {}
             if q.get("var"):
                 o.append((f"{b.baslik}: stud'lu döşeme", f"kalınlık {yaz(q['h'], 0)} mm, hadve {yaz(q['hr'], 0)} mm, C{yaz(q['fck'], 0)}, stud Ø{yaz(q['d'], 0)}x{yaz(q['hs'], 0)}, {yaz(q['ara'], 0)} mm arayla {q['sira']} sıra"

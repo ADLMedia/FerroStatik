@@ -15,7 +15,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QComb
 
 from .. import __version__
 from .. import analiz as an
-from .. import rapor
+from .. import afad, kapasite, rapor
 from ..civata import civatalar
 from ..export import s2k
 from ..solver.cerceve import Oynak, modelden
@@ -186,6 +186,8 @@ class Pencere(QMainWindow):
         self.yukler = YukPaneli()
         self.yukler.analiz.connect(self.analiz)
         self.yukler.degisti.connect(self.eskidi)
+        self.yukler.kapasite.connect(self.kapasite)
+        self.yukler.afad.connect(self.afad)
         self.yukler.goster.connect(self.yuk_goster)
         e = self._dok("Yükler", self.yukler, Qt.DockWidgetArea.RightDockWidgetArea)
         self.tabifyDockWidget(e, d)
@@ -573,6 +575,85 @@ class Pencere(QMainWindow):
                 self.sonuclar.durum.setCurrentIndex(1)
                 self.sekil_goster(self.sonuclar.durum.currentData())
         self.calis(is_, bitti, "Analiz yapılıyor…")
+
+    def kapasite(self, kat, baslik):
+        p = self.proje
+        y = json.loads(json.dumps(p.yukler))
+        z = json.loads(json.dumps(y))
+        z["kat"][kat]["q"] = 0.0
+        e = an.eksikler(z, p.bolgeler)
+        if e:
+            QMessageBox.warning(self, "Eksik bilgi", "Önce şunları girin:\n• " + "\n• ".join(e))
+            return
+
+        def bitti(r):
+            if p is self.proje:
+                self._kapasite_goster(p, kat, baslik, r)
+        self.calis(lambda: kapasite.bul(p.model, p.ham, y, p.bolgeler, kat, p.kararlar["boy"]), bitti, "Hareketli yük artırılarak sınır aranıyor; birkaç analiz yapılır, bir iki dakika sürebilir…")
+
+    def _kapasite_goster(self, p, kat, baslik, r):
+        d = QDialog(self)
+        d.setWindowTitle("En çok ne taşır?")
+        d.resize(620, 460)
+        v = QVBoxLayout(d)
+        bas = "Sınır kesin bulunamadı." if r.q is None else f"Denenen en büyük yükte de ({r.q} kg/m²) sınırı yeni aşan yok." if r.ust else f"{baslik}: en çok {r.q} kg/m² hareketli yük"
+        m = f"<h3>{bas}</h3>"
+        if r.bastan:
+            m += f"<p style='color:#c0392b'>{len(r.bastan)} çubuk bu katta hareketli yük yokken de sınırı aşıyor; sınır aranırken bunlar sayılmadı.</p>"
+        m += "<p>Yalnız kesit dayanımına göredir. Sehim, cıvata, kat ötelemesi, D ile büyütülmüş deprem, temel ve döşemenin kendisi dahil değildir.</p>"
+        n = QLabel(m)
+        n.setWordWrap(True)
+        v.addWidget(n)
+        t = QTableWidget(len(r.satir), 4)
+        t.setHorizontalHeaderLabels(["Parça", "Profil", "Yük sıfırken doluluk", "Yaklaşık sınır kg/m²"])
+        t.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        t.verticalHeader().hide()
+        for i, (ad, pr_, o, q, asan) in enumerate(r.satir):
+            for k, h in enumerate((ad, pr_, yaz(o) + (f" ({asan} aşıyor)" if asan else ""), "Belirlemiyor" if q is None else str(q))):
+                t.setItem(i, k, QTableWidgetItem(h))
+        t.resizeColumnsToContents()
+        v.addWidget(t)
+        b = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
+        b.rejected.connect(d.reject)
+        if r.q:
+            g = b.addButton("Bu yükü gir ve analiz et", QDialogButtonBox.ButtonRole.AcceptRole)
+            g.clicked.connect(d.accept)
+        v.addWidget(b)
+        if d.exec() and p is self.proje:
+            p.yukler["kat"][kat].update(q=r.q * an.KG, geri=True)
+            p.yuk_yaz()
+            self.yukler.kur(p)
+            self.eskidi()
+            self.analiz()
+
+    def afad(self):
+        L = QFileDialog.getOpenFileNames(self, "AFAD deprem raporu (DD-2 ve istenirse DD-3)", str(Path.home() / "Downloads"), "PDF (*.pdf)")[0]
+        if not L:
+            return
+        R, hata = {}, []
+        for yol in L:
+            try:
+                r = afad.oku(afad.pdf_metni(yol))
+                if r["duzey"] not in (2, 3):
+                    hata.append(f"{Path(yol).name}: DD-{r['duzey']} bu programda kullanılmıyor.")
+                elif R.get(r["duzey"], r) != r:
+                    raise afad.Okunamadi(f"DD-{r['duzey']} için iki farklı rapor seçildi.")
+                else:
+                    R[r["duzey"]] = r
+            except afad.Okunamadi as x:
+                hata.append(f"{Path(yol).name}: {x}")
+        if hata or not R:
+            QMessageBox.warning(self, "Rapor okunamadı", "\n".join(hata) + "\n\nHiçbir değer değiştirilmedi. SS ve S1'i elle girebilirsiniz.")
+            return
+        m = "\n".join(f"DD-{k}: SS {yaz(r['ss'], 3)}, S1 {yaz(r['s1'], 3)}" + (f" (rapordaki zemin {r['zemin']})" if r["zemin"] else "") for k, r in sorted(R.items()))
+        if QMessageBox.question(self, "AFAD raporu", m + "\n\nBu değerler girilsin mi? Zemin sınıfı değiştirilmez.") != QMessageBox.StandardButton.Yes:
+            return
+        for k, (a, b) in ((2, ("ss", "s1")), (3, ("ss3", "s13"))):
+            if k in R:
+                self.proje.yukler["deprem"].update({a: R[k]["ss"], b: R[k]["s1"]})
+        self.proje.yuk_yaz()
+        self.yukler.kur(self.proje)
+        self.eskidi()
 
     def sekil_goster(self, v, kat=0, _=True):
         if v is None or self.sonuc is None:

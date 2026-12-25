@@ -55,6 +55,7 @@ Sonraki açılışlarda `FerroStatik.bat` yeterlidir. Tekla modeliniz açıkken 
 | **Stud'lu kiriş** | İki ucu mafsallı döşeme kirişlerinde isteğe bağlı kompozit hesap: kısmi etkileşim, detay koşulları ve beton dökülürken çelik kiriş kontrolü. |
 | **Sehim ve öteleme** | Düşey sehim sınırları, depremde kat ötelemesi (TBDY 4.9.1), rüzgârda bilgi amaçlı öteleme. |
 | **Cıvata** | Mafsallı uçlarda, seçilen cıvata sınıfıyla kesme, delik ezilmesi ve çekme. |
+| **Yük yardımcıları** | Asma katın taşıyabileceği en büyük hareketli yükü bulur; indirilen AFAD PDF raporundan SS ve S1 değerlerini okur. |
 | **Rapor** | 3B görüntü, yükler, sonuçlar ve kabullerle PDF rapor; Excel için `.csv` tablolar. |
 | **SAP2000 aktarımı** | Geometri, kesit, mafsal, statik yük ve birleşimleri içeren `.s2k` dosyası. |
 

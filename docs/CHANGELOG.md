@@ -15,6 +15,8 @@ Bu dosya **FerroStatik** projesindeki önemli değişiklikleri [Keep a Changelog
 - **Kat ötelemesi:** Depremde TBDY 4.9.1 kontrolü, rüzgârda bilgi amaçlı öteleme.
 - **D ile büyütülmüş deprem:** Kolon, kiriş ve makaslar için ayrıca hesaplanır (TBDY 9.7.2).
 - **Cıvata kontrolü:** Mafsallı uçlarda kesme, delik ezilmesi ve çekme.
+- **En çok ne taşır?** Asma katın kesitlerine göre en büyük hareketli yükü bulur.
+- **AFAD raporu okuma:** İndirilen PDF rapordan SS ve S1 değerleri doldurulur.
 - **PDF rapor** ve sonuç tablolarının Excel'e aktarımı.
 
 ### Düzeltmeler (Fixed)

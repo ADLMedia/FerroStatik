@@ -133,6 +133,10 @@ def yukle(M, h, C, B, y) -> Yukleme:
         Y.varsayim.append("Çatı kaplamasının aşıkları yana dönmeye karşı tuttuğu kabul edildi (sizin seçiminiz); kaplama ve vidaları buna uygun olmalı.")
     for d in [d for d in W if not np.any(W[d])]:
         del W[d]
+    for b in B:
+        k = y["kat"].get(b.ad, {}) if b.tur == "kat" else {}
+        if k.get("geri"):
+            Y.varsayim.append(f"{b.baslik}: hareketli yük ({k['q'] / KG:.0f} kg/m²) projeden alınmadı, kesitlerin taşıyabildiği en büyük yük olarak bulundu. Bu katın kesitlerinin kurtarması bu yüzden bir doğrulama değildir.")
     Y.varsayim = list(dict.fromkeys(Y.varsayim))
     return Y
 

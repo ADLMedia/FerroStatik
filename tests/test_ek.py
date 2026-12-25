@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 
 from ferrostatik import analiz as an
-from ferrostatik import kompozit, rapor
+from ferrostatik import afad, kapasite, kompozit, rapor
 from ferrostatik.civata import civatalar
 from ferrostatik.codes import celik
 from ferrostatik.model.kur import kur
@@ -71,6 +71,42 @@ class Studlu(unittest.TestCase):
     def test_eksik(self):
         self.assertEqual(kompozit.eksik(kompozit.bos()), [])
         self.assertEqual(len(kompozit.eksik({**kompozit.bos(), "var": True})), 7)
+
+
+class Afad(unittest.TestCase):
+    M = "Deprem Yer Hareketi Düzeyi DD-2\nYerel Zemin Sınıfı ZE\nSS : Kısa periyot katsayısı\nSS = 0.496 S1 = 0.131 PGA = 0.209\nSDS = 0.850 SD1 = 0.5"
+
+    def test_oku(self):
+        self.assertEqual(afad.oku(self.M), {"duzey": 2, "ss": 0.496, "s1": 0.131, "zemin": "ZE"})
+        self.assertEqual(afad.oku(self.M.replace("SS = 0.496", "S\ns = 0,496"))["ss"], 0.496)
+
+    def test_supheliyi_reddeder(self):
+        for m in (self.M.replace("DD-2", ""), self.M + " DD-3", self.M + " SS = 0.7", self.M.replace("S1 =", "S1"), self.M.replace("0.131", "0.9")):
+            with self.assertRaises(afad.Okunamadi):
+                afad.oku(m)
+
+    def test_pdf(self):
+        from PySide6.QtGui import QGuiApplication, QPdfWriter, QTextDocument
+        self.app = QGuiApplication.instance() or QGuiApplication([])
+        with tempfile.TemporaryDirectory() as d:
+            t, y = QTextDocument(), QPdfWriter(str(Path(d) / "a.pdf"))
+            t.setHtml(self.M.replace("\n", "<br>").replace("SS =", "S<sub>S</sub> ="))
+            t.print_(y)
+            del y
+            self.assertEqual(afad.oku(afad.pdf_metni(Path(d) / "a.pdf"))["ss"], 0.496)
+
+
+class Kapasite(unittest.TestCase):
+    def test_bul(self):
+        """a: 0.2 + q/500 -> 400; b hep yetersiz, sayilmaz; ara degerden sapan egri yeniden analizle dusurulur."""
+        from types import SimpleNamespace as N
+        M = N(cubuklar={"a": N(ad="K", profil="P1"), "b": N(ad="M", profil="P2")})
+        r = kapasite.bul(M, None, None, None, "x", hesap=lambda q: {"a": 0.2 + q / 500, "b": 1.1})
+        self.assertEqual((r.q, r.bastan, r.satir[0][3]), (400, {"b"}, 400))
+        r = kapasite.bul(M, None, None, None, "x", hesap=lambda q: {"a": 0.2 + q / 500 + (0.05 if q % 250 else 0), "b": 0.5})
+        self.assertTrue(350 <= r.q <= 375)
+        r = kapasite.bul(M, None, None, None, "x", hesap=lambda q: {"a": 0.2, "b": 0.5})
+        self.assertTrue(r.ust)
 
 
 class Portal(unittest.TestCase):

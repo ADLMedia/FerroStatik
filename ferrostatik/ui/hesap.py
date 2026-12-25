@@ -57,6 +57,8 @@ class Kutu(QLineEdit):
 class YukPaneli(QScrollArea):
     degisti = Signal()
     analiz = Signal()
+    kapasite = Signal(str, str)      # doseme bolgesi: ad, baslik
+    afad = Signal()
     goster = Signal(str)             # yuk durumu ya da ''
 
     def __init__(self):
@@ -132,6 +134,10 @@ class YukPaneli(QScrollArea):
                 f = grup(f"{b.baslik}  ({b.alan:.0f} m²)")
                 kg(f, "Döşeme ağırlığı", d, "g", "Beton, sac, kaplama. Çelik ağırlığı hariç.")
                 kg(f, "Hareketli yük", d, "q", "Eşya, insan, depo malzemesi.")
+                q = QPushButton("En çok ne taşır?")
+                q.setToolTip("Hareketli yükü artırarak kesitlerin sınırını bulur. Diğer yükler girilmiş olmalı.")
+                q.clicked.connect(lambda _=False, b=b: self.kapasite.emit(b.ad, b.baslik))
+                f.addRow(q)
                 c = QCheckBox("Betonlu döşeme (katı tek parça hareket eder)")
                 c.setChecked(bool(d.get("diyafram")))
                 c.toggled.connect(lambda v, d=d: self._yaz(d, "diyafram", v))
@@ -163,6 +169,10 @@ class YukPaneli(QScrollArea):
                 f.addRow(c)
         d = Y["deprem"]
         f = grup("Deprem", d)
+        q = QPushButton("AFAD raporundan doldur…")
+        q.setToolTip("tdth.afad.gov.tr sitesinden indirdiğiniz PDF raporu okur. DD-2 ve DD-3 raporlarını birlikte seçebilirsiniz.")
+        q.clicked.connect(self.afad.emit)
+        f.addRow(q)
         kutu(f, "SS", d, "ss", ipucu="AFAD Türkiye Deprem Tehlike Haritası (tdth.afad.gov.tr), DD-2")
         kutu(f, "S1", d, "s1", ipucu="AFAD Türkiye Deprem Tehlike Haritası (tdth.afad.gov.tr), DD-2")
         secim(f, "Zemin sınıfı", d, "zemin", [(z, z) for z in tr.ZEMIN], "Zemin etüdü raporunda yazar. ZF için sahaya özel çalışma gerekir.")
@@ -218,6 +228,8 @@ class YukPaneli(QScrollArea):
 
     def _yaz(self, d, k, v):
         d[k] = v
+        if k == "q":
+            d.pop("geri", None)                              # elle girilen yuk artik "bulunan sinir" degildir
         self.kaydet()
 
     def kaydet(self):

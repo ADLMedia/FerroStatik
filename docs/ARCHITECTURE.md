@@ -17,6 +17,8 @@ Tekla ──StatikBridge.exe──> model.jsonl ──> model/ ──> loads/ + 
 | `ferrostatik/kompozit.py` | Composite floor beams with shear studs. |
 | `ferrostatik/sehim.py` | Vertical deflection checks. |
 | `ferrostatik/civata.py` | Bolt checks at pinned member ends. |
+| `ferrostatik/kapasite.py` | Largest live load a floor can carry. |
+| `ferrostatik/afad.py` | Reads SS and S1 from a downloaded AFAD PDF report (no network). |
 | `ferrostatik/rapor.py` | Result tables, report HTML and CSV export. |
 | `ferrostatik/export/` | SAP2000 `.s2k`. |
 | `ferrostatik/ui/` | PySide6 desktop interface and OpenGL view. |
