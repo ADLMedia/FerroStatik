@@ -95,14 +95,17 @@ class Proje:
         return next((n for _, n in c.dugum if n in self.model.mesnetler), None) if c else None
 
     def uc_sec(self, i, k, tip):
-        v = self.kararlar["uc"].setdefault(i, [None, None])
-        v[k] = tip if tip != self.oneri[i][k] else None
-        if v == [None, None]:
-            del self.kararlar["uc"][i]
+        """i: cubuk ya da cubuk listesi."""
+        for i in [i] if isinstance(i, str) else i:
+            v = self.kararlar["uc"].setdefault(i, [None, None])
+            v[k] = tip if tip != self.oneri[i][k] else None
+            if v == [None, None]:
+                del self.kararlar["uc"][i]
         self._bitir()
 
     def mesnet_sec(self, i, tip):
-        self.kararlar["mesnet"][i] = tip
+        for i in [i] if isinstance(i, str) else i:
+            self.kararlar["mesnet"][i] = tip
         self._bitir()
 
     def boy_sec(self, i, k, mm):

@@ -121,7 +121,7 @@ Yükler bölümünde **Beton sınıfı** seçilirse her kolonun taban plakası v
 ## 12. Claude sohbeti
 Sağdaki **Claude** sekmesine istediğinizi yazın. Örnek: “Çatıya 75 kg/m² kar koy ve analiz et”, “Hangi kolonlar kurtarmıyor, neden?”
 - Hesabı program yapar; Claude programın araçlarını çağırır ve sonucu anlatır.
-- Yük değişikliği eski ve yeni değerle gösterilir, **Uygula** denmeden geçmez.
+- Yük, profil, mesnet ve uç bağlantısı değişiklikleri önce ekranda gösterilir, **Uygula** denmeden geçmez. Tekla modeli değişmez.
 - **Claude aboneliği:** Bilgisayarda Claude Code kurulu olmalı ve bir kez giriş yapılmalıdır. Kullanım abonelik limitinden düşer.
 - **API anahtarı:** `pip install anthropic` gerekir. Anahtar Windows Kimlik Bilgisi Yöneticisi'nde saklanır; ücret anahtar sahibine yazılır.
 - Sorunuz ve araçların okuduğu proje özetleri (ad, profiller, yükler, sonuçlar) Anthropic'e gönderilir. Model dosyası gönderilmez. Sohbet kullanılmazsa hiçbir şey gönderilmez.

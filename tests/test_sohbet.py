@@ -46,6 +46,36 @@ class Araclar(unittest.TestCase):
             json.loads(ar.json_yaz(ar.yukler(p)))
             self.assertEqual(ar.bul(p, "ipe300 kiris", {})["adet"], 1)
 
+    def test_model_degisim(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = _proje(d)
+            kol = next(c.id for c in p.model.cubuklar.values() if c.tur == "kolon")
+            D = ar.model_degisim(p, [{"tur": "profil", "kimlik": "b", "deger": "IPE360"}, {"tur": "mesnet", "kimlik": kol, "deger": "mafsal", "hepsi": True}, {"tur": "uc", "kimlik": "b", "deger": "mafsal", "uc": 1}])
+            self.assertEqual((p.model.cubuklar["b"].profil, p.model.cubuklar["b"].uc[0]), ("IPE300", "rijit"))
+            self.assertIn("2 adet", D[1][0])
+            for _, f in D:
+                f()
+            self.assertEqual(p.model.cubuklar["b"].profil, "IPE360")
+            self.assertEqual(p.model.cubuklar["b"].uc[0], "mafsal")
+            self.assertEqual(set(p.model.mesnetler.values()), {"mafsal"})
+            ar.model_degisim(p, [{"tur": "profil", "kimlik": "b", "deger": "tekla"}])[0][1]()
+            self.assertEqual(p.model.cubuklar["b"].profil, "IPE300")
+            for q in ({"tur": "profil", "deger": "P100*100*5"}, {"tur": "profil", "deger": "yok1"}, {"tur": "profil", "deger": "IPE300"}, {"tur": "mesnet", "deger": "mafsal"}, {"tur": "uc", "deger": "mafsal"}, {"tur": "x", "deger": "y"}):
+                with self.assertRaises(ar.Hata, msg=q):
+                    ar.model_degisim(p, [{"kimlik": "b", **q}])
+            with self.assertRaises(ar.Hata):
+                ar.adaylar(p, "b", {})
+            p.mesnet_sec([c.id for c in p.model.cubuklar.values() if c.tur == "kolon"], "ankastre")   # tek duzlemli cerceve mafsalli ayakla devrilir
+            from ferrostatik import analiz as an
+            from ferrostatik.tahkik import tahkik
+            y = p.yukler
+            y["ruzgar"]["var"] = y["deprem"]["var"] = False
+            y["cati"].update(g=0, s=0, qr=0)
+            y["ek"] = [{"cubuk": "b", "durum": "Q", "tur": "yayili", "deger": 5.0, "yon": "-Z", "yer": 0.5}]
+            T = tahkik(p.model, p.ham, an.analiz(p.model, p.ham, y))
+            A = {q["profil"]: q["tahmini_doluluk"] for q in ar.adaylar(p, "b", T)["adaylar"]}
+            self.assertLess(A["IPE360"], A["IPE300"])
+
     @unittest.skipUnless(sys.platform == "win32", "Windows")
     def test_anahtar(self):
         ad = "FerroStatik/test"

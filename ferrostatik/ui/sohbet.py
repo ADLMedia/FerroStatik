@@ -263,15 +263,45 @@ class Sohbet(QWidget):
     def _a_yuk_degistir(self, q, degisiklikler):
         if self.onay:
             raise ar.Hata("Başka bir değişiklik onay bekliyor.")
-        D = ar.degisim(self.w.proje, degisiklikler)
-        self.onay = (q, self.w.proje, D)
-        self.degisim.setText("Claude şunları değiştirmek istiyor:\n" + "\n".join(f"• {ad}: {e} → {y}" for ad, e, y, *_ in D))
+        p = self.w.proje
+        D = ar.degisim(p, degisiklikler)
+
+        def uygula():
+            for *_, d, k, v in D:
+                d[k] = v
+            p.yuk_yaz()
+            self.w.yukler.kur(p)
+            self.w.eskidi()
+        self._sor_onay(q, [f"{ad}: {e} → {y}" for ad, e, y, *_ in D], uygula, "; ".join(f"{ad} {y}" for ad, _, y, *_ in D))
+
+    def _a_profil_adaylari(self, q, kimlik):
+        if self.w.sonuc is None:
+            raise ar.Hata("Analiz sonucu yok; önce analiz_calistir.")
+        return ar.adaylar(self.w.proje, kimlik, self.w.sonuclar.T, self.w.proje.yukler["cati"].get("cd"))
+
+    def _a_model_degistir(self, q, degisiklikler):
+        if self.onay:
+            raise ar.Hata("Başka bir değişiklik onay bekliyor.")
+        D = ar.model_degisim(self.w.proje, degisiklikler)
+
+        def uygula():
+            for _, f in D:
+                f()
+            self.w._yenile(getattr(self.w, "secili", "") or "")
+        self._sor_onay(q, [ad for ad, _ in D], uygula, "; ".join(ad for ad, _ in D))
+
+    def _sor_onay(self, q, satir, uygula, ozet):
+        self.onay = (q, self.w.proje, uygula, ozet)
+        self.degisim.setText("Claude şunları değiştirmek istiyor:\n" + "\n".join("• " + v for v in satir))
         self.kutu.show()
 
     def _onay(self, evet):
         if not self.onay:
             return
-        (q, p, D), self.onay = self.onay, None
+        if evet and self.w._isler:                           # hesap surerken model ve yuk degismez
+            self.alt.setText("Önce süren işlem bitsin, sonra Uygula'ya basın.")
+            return
+        (q, p, uygula, ozet), self.onay = self.onay, None
         self.kutu.hide()
         self.bekleyen.discard(q)
         if p is not self.w.proje:
@@ -279,12 +309,11 @@ class Sohbet(QWidget):
         if not evet:
             self._ekle("not", "Değişiklik uygulanmadı.")
             return q.bitir("Kullanıcı vazgeçti; hiçbir şey değişmedi.")
-        for *_, d, k, v in D:
-            d[k] = v
-        p.yuk_yaz()
-        self.w.yukler.kur(p)
-        self.w.eskidi()
-        self._ekle("not", "Uygulandı: " + "; ".join(f"{ad} {y}" for ad, _, y, *_ in D))
+        try:
+            uygula()
+        except Exception as x:
+            return q.bitir(f"Uygulanamadı: {x}", True)
+        self._ekle("not", "Uygulandı: " + ozet)
         q.bitir("Uygulandı. Eski analiz sonuçları silindi.")
 
     def _a_analiz_calistir(self, q):
