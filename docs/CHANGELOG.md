@@ -7,6 +7,7 @@ Bu dosya **FerroStatik** projesindeki önemli değişiklikleri [Keep a Changelog
 ### Eklenenler (Added)
 - **Analiz et düğmesi** üst araç çubuğunda ve her zaman görünür (F5). Eksik bilgi varsa hangisi olduğu yazılır.
 - **Claude sohbeti:** Yükler yazıyla girilebilir, analiz çalıştırılabilir ve sonuçlar sorulabilir. Yük değişikliği ekranda onaylanmadan uygulanmaz. Claude aboneliği (kurulu Claude Code) veya API anahtarı kullanılır; program sohbetsiz de çalışır.
+- **SAP2000 dosyasında deprem:** Tasarım spektrumu, modal çözüm, %5 dışmerkezlik yükleri ve depremli birleşimler `.s2k` dosyasına yazılır.
 - **Deprem detayı tablosu:** TBDY 2018 Bölüm 9'un enkesit sınırları, çapraz narinliği ve düzeni, kirişte yanal destek, süreklilik levhası, kolon eki, güçlü kolon ve birleşim kapasitesi kuralları çerçeve elemanlarında kontrol edilir.
 - **Rüzgârda kenar şeritleri:** Çatının kenar, köşe ve mahya şeritleri ile cephe köşelerindeki yüksek emme, etki genişliği boyunca bölge bölge hesaplanır (TS EN 1991-1-4 Çizelge 7.1–7.4). Tek eğimli çatı ve mahyaya paralel rüzgâr kendi çizelgesini kullanır; küçük yüklenen alanda katsayı büyütülür.
 - **Z aşık kontrolü:** Kaplamanın tuttuğu dudaklı Z profiller TS EN 1993-1-3 10.1 ile hesaplanır ve 3B görünümde çizilir. Profil denemede `Z200x70x20x2` yazılabilir.

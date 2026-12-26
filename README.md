@@ -79,7 +79,7 @@ flowchart LR
 | **Report** | PDF report with 3D image, loads, results and assumptions; result tables as `.csv` for Excel. |
 | **3D view** | Solid and analytical model, utilisation colours, deformed shapes, mode shapes, load arrows. |
 | **Project file (`.fstatik`)** | Model, decisions and loads in one file. Opens on a PC without Tekla. Contains no computer paths. |
-| **SAP2000 export** | `.s2k` file with geometry, sections, releases, static loads and combinations for independent verification. |
+| **SAP2000 export** | `.s2k` file with geometry, sections, releases, static loads, response spectrum and combinations for independent verification. |
 
 ---
 
@@ -100,7 +100,7 @@ flowchart LR
 
 ## Scope and Limits
 
-Not checked yet: plates and welds at pinned beam and purlin ends, footing and pedestal reinforcement and the TBDY Chapter 9 detailing rules. Cold-formed Z purlins are checked only when the cladding restrains them. Haunches are included in the analysis and checks. Bolt holes in bending flanges, member torsion and roof diaphragm action are not taken into account. The seismic load case is not included in the SAP2000 export. The full list is in the [User Guide](docs/USER_GUIDE.md).
+Not checked yet: plates and welds at pinned beam and purlin ends, footing and pedestal reinforcement. Cold-formed Z purlins are checked only when the cladding restrains them. Haunches are included in the analysis and checks. Bolt holes in bending flanges, member torsion and roof diaphragm action are not taken into account. The seismic load case is not included in the SAP2000 export. The full list is in the [User Guide](docs/USER_GUIDE.md).
 
 ---
 

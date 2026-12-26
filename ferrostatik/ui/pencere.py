@@ -786,7 +786,7 @@ class Pencere(QMainWindow):
         yol, _ = QFileDialog.getSaveFileName(self, "SAP2000 dosyası", str(_masaustu() / (self.proje.ham.info["name"].removesuffix(".db1") + ".s2k")), "SAP2000 metin dosyası (*.s2k)")
         if yol:
             s, M = self.sonuc, self.proje.model
-            self.calis(lambda: s2k.yaz(yol, M, s.C, s.Y, s.birlesim, s.deprem and s.deprem["m"]), lambda _: self.statusBar().showMessage("SAP2000 dosyası yazıldı: " + yol, 15000), "Yazılıyor…")
+            self.calis(lambda: s2k.yaz(yol, M, s.C, s.Y, s.birlesim, s.deprem), lambda _: self.statusBar().showMessage("SAP2000 dosyası yazıldı: " + yol, 15000), "Yazılıyor…")
 
     def _tablolar(self):
         s, p, q = self.sonuc, self.proje, self.sonuclar
@@ -884,7 +884,7 @@ def kontrol(dizin, cikti):
     p.sonuclar.kur(s, p.proje)
     T = tahkik(p.proje.model, p.proje.ham, s)
     p._tahkik(T)
-    s2k.yaz(Path(cikti).with_suffix(".s2k"), p.proje.model, s.C, s.Y, s.birlesim, s.deprem["m"])
+    s2k.yaz(Path(cikti).with_suffix(".s2k"), p.proje.model, s.C, s.Y, s.birlesim, s.deprem)
     hesap = {"sure": time.time() - t, "denge": s.denge, "birlesim": len(s.birlesim), "T": [d["Tp"] for d in s.deprem["yon"]], "satir": p.sonuclar.cubuk.rowCount(), "tahkik": sum(x.oran is not None for x in T.values())}
     Path(cikti).write_text(json.dumps({"hesap": hesap, "surum": __version__, "paket": bool(getattr(sys, "frozen", False)), "ozet": p.proje.model.ozet(), "renk": renk,
                                        "yuk_kN": -F[2::6].sum() / 1e3, "tepki_kN": sum(R[6 * n + 2, 0] for n in ms) / 1e3,

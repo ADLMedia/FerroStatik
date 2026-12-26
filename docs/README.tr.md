@@ -63,7 +63,7 @@ Sonraki açılışlarda `FerroStatik.bat` yeterlidir. Tekla modeliniz açıkken 
 | **Cıvata** | Mafsallı uçlarda, seçilen cıvata sınıfıyla kesme, delik ezilmesi, çekme ve delikli kesitte kopma. |
 | **Yük yardımcıları** | Asma katın taşıyabileceği en büyük hareketli yükü bulur; SS ve S1 değerlerini koordinatla AFAD sitesinden veya indirilen PDF rapordan alır. |
 | **Rapor** | 3B görüntü, yükler, sonuçlar ve kabullerle PDF rapor; Excel için `.csv` tablolar. |
-| **SAP2000 aktarımı** | Geometri, kesit, mafsal, statik yük ve birleşimleri içeren `.s2k` dosyası. |
+| **SAP2000 aktarımı** | Geometri, kesit, mafsal, statik yük, deprem spektrumu ve birleşimleri içeren `.s2k` dosyası. |
 
 ---
 
@@ -79,7 +79,7 @@ Sonraki açılışlarda `FerroStatik.bat` yeterlidir. Tekla modeliniz açıkken 
 
 ## Kapsam Dışı
 
-Mafsallı kiriş ve aşık uçlarındaki levha ve kaynaklar, temel ve ayak donatısı ile TBDY Bölüm 9 detay kuralları henüz kontrol edilmez. Z aşıklar yalnız kaplama tutuyorsa kontrol edilir. Tam liste [Kullanım Kılavuzu](USER_GUIDE.md)'ndadır.
+Mafsallı kiriş ve aşık uçlarındaki levha ve kaynaklar ile temel ve ayak donatısı henüz kontrol edilmez. Z aşıklar yalnız kaplama tutuyorsa kontrol edilir. Tam liste [Kullanım Kılavuzu](USER_GUIDE.md)'ndadır.
 
 ## Belgeler
 [Kullanım Kılavuzu](USER_GUIDE.md) | [Mimari](ARCHITECTURE.md) | [Değişiklikler](CHANGELOG.md) | [Sürüm Süreci](RELEASE_PROCESS.md)

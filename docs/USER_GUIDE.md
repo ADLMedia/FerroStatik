@@ -130,7 +130,11 @@ Sağdaki **Claude** sekmesine istediğinizi yazın. Örnek: “Çatıya 75 kg/m�
 
 ## 13. Paylaşma ve SAP2000
 - **Dosyaya kaydet** tek bir `.fstatik` dosyası üretir. Dosyada bilgisayar yolları yer almaz, ancak modelin kendisi yer alır.
-- **SAP2000'e aktar** `.s2k` dosyası yazar. Deprem yükü bu dosyada yoktur.
+- **SAP2000'e aktar** `.s2k` dosyası yazar. Deprem de dosyadadır:
+  - `EX`, `EY`: R, D ve I ile azaltılmış tasarım spektrumu. En az taban kesmesi ve ikinci mertebe büyütmesi çarpanına katılmıştır.
+  - `TX`, `TY`: %5 dışmerkezliğin yatay yükleri.
+  - `D1_1`, `D1_2`…: depremli birleşimler; burulmanın her işareti ayrı yazılır. `B1`…: diğer birleşimler.
+  - D ile büyütülmüş birleşimler, fiktif yükler ve azaltılmış rijitlik (genel analiz yöntemi) dosyada yoktur.
 
 ### SAP2000 ile karşılaştırma
-Statik kuvvetler, guseler ve ikinci mertebe etkisi SAP2000 26 ile sınanmıştır. Rijit kat diyaframı yoksa deprem sonuçları da aynıdır. Diyafram varken SAP2000, kısıtlı düğümlerin kütlesini yaklaşık aldığı için deprem sonuçları birkaç yüzde veya bağlantı kaçıklığı büyükse daha fazla ayrılabilir. Bu durumda rijit bağ yerine çok rijit gerçek çubuk kullanılan modelde iki program aynı sonucu verir.
+Dosyadaki deprem verisi, dosya geri okunup yeniden çözülerek sınanır; bu sınama SAP2000'in kendisinde yapılmamıştır. Statik kuvvetler, guseler ve ikinci mertebe etkisi SAP2000 26 ile sınanmıştır. Rijit kat diyaframı yoksa deprem sonuçları da aynıdır. Diyafram varken SAP2000, kısıtlı düğümlerin kütlesini yaklaşık aldığı için deprem sonuçları birkaç yüzde veya bağlantı kaçıklığı büyükse daha fazla ayrılabilir. Bu durumda rijit bağ yerine çok rijit gerçek çubuk kullanılan modelde iki program aynı sonucu verir.

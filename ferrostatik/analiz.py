@@ -448,6 +448,7 @@ def _ikinci_mertebe(M, C, u1, u2, d, dep):
         R, D = d["R" + "xy"[q]], d["D" + "xy"[q]]
         be = 1.0 if t <= 0.12 * D / R else max(0.88 + R / D * t, 1.0)   # Denk. 4.36, 4.37 (celikte Ch = 1)
         dep["f"][q] = dep["f"][q] * be
+        dep["yon"][q]["ikinci"] = be
         for r in dep["R"].values():
             r[q] *= be
         out.append((t, be))
@@ -560,7 +561,7 @@ def _deprem(M, C, Y, d, S):
     mt = m.sum()
     H = (M.dugumler[:, 2].max() - min(M.dugumler[q][2] for q in M.mesnetler)) / 1000
     TpA = tr.CT_CELIK * H**0.75
-    out = {"T": T, "oran": oran, "W_kN": mt * tr.G0, "TpA": TpA, "SDS": S.SDS, "SD1": S.SD1, "TB": S.TB, "m": m, "D": (d["Dx"], d["Dy"]), "otele": [], "yon": [], "sekil": [], "f": [], "u": [], "R": {}}
+    out = {"T": T, "oran": oran, "W_kN": mt * tr.G0, "TpA": TpA, "SDS": S.SDS, "SD1": S.SD1, "TB": S.TB, "m": m, "D": (d["Dx"], d["Dy"]), "otele": [], "yon": [], "sekil": [], "f": [], "u": [], "R": {}, "burulma": [], "SaR": []}
     kare = lambda A: np.sqrt(np.maximum(np.einsum("...k,kl,...l->...", A, ro, A, optimize=True), 0))
     Rmod = C.K @ U
     for q in (0, 1):
@@ -582,6 +583,8 @@ def _deprem(M, C, Y, d, S):
         P = np.zeros(6 * n)
         if hz @ kol**2 > 1e-6 * hz.sum() * max(L, 1.0) ** 2:    # butun kutle ayni hizadaysa (tek cerceve) burulma kolu yok
             P[q::6] = hz * kol / (hz @ kol**2) * Vte * 0.05 * L
+        out["burulma"].append(P)
+        out["SaR"].append(lambda t, R_=R_, D_=D_: S.SaR(t, R_, D_, d["I"]))
         ue, Re = C.coz(P)
         f, u = f + np.abs(C.kuvvet(ue[:, 0])), u + np.abs(ue[:, 0])
         # goreli kat otelemesi 4.9.1: en az taban kesmesi buyutmesi (be) girmez
