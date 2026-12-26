@@ -5,6 +5,7 @@ Bu dosya **FerroStatik** projesindeki önemli değişiklikleri [Keep a Changelog
 ## [Unreleased]
 
 ### Eklenenler (Added)
+- **Profil deneme:** Çubuğa veya sonuç satırına çift tıklanınca aday profiller tahmini doluluk, sehim ve ağırlık farkıyla listelenir. Seçilen profil hesapta değişir ve analiz yenilenir; Tekla modeli değişmez.
 - **Soğuk şekillendirilmiş C profil kontrolü:** Etkin kesit (yerel ve distorsiyonel burkulma), eğilme, kesme, eksenel kuvvet ve kaplamanın tuttuğu aşıklar TS EN 1993-1-3'e göre kontrol edilir. Kaplamanın dönme rijitliği isteğe bağlı girilir.
 - **Yalnız çekmeye çalışan X çaprazlar:** Seçilirse basınç alan çapraz her yük birleşiminde hesaptan çıkarılır; deprem, periyot ve öteleme buna göre bulunur.
 - **Onaylı projedeki stud'lar:** Detay koşullarını tutmayan stud'lar da istenirse gerçek etkileşimiyle sayılır; tutmayan koşullar kirişin bilgisinde yazar.

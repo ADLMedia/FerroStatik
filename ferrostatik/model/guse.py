@@ -56,7 +56,7 @@ def _dilim(K, x):
 
 def guseler(M, h):
     """{cubuk: [Guse]}. Yalniz I profilli kiris ve makaslar."""
-    aday = {i: set() for i, c in M.cubuklar.items() if c.tur in ("makas", "kiris") and h.secs[c.profil]["type"] == "I"}
+    aday = {i: set() for i, c in M.cubuklar.items() if c.tur in ("makas", "kiris") and h.secs[c.asil]["type"] == "I"}
     for i, r in h.parts.items():
         if r.get("main") in aday and i not in M.cubuklar:
             aday[r["main"]].add(i)
@@ -66,7 +66,7 @@ def guseler(M, h):
                 aday[a].add(b)
     out = {}
     for i, L in aday.items():
-        c, s = M.cubuklar[i], h.secs[M.cubuklar[i].profil]
+        c, s = M.cubuklar[i], h.secs[M.cubuklar[i].asil]
         yh, b = s["HEIGHT"] / 2, s["WIDTH"]
         govde, baslik = [], []
         for j in sorted(L):

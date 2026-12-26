@@ -7,7 +7,7 @@ import time
 import traceback
 from pathlib import Path
 
-from PySide6.QtCore import QMarginsF, QObject, QRunnable, QSizeF, QStandardPaths, Qt, QThreadPool, QUrl, Signal, Slot
+from PySide6.QtCore import QMarginsF, QObject, QRunnable, QSizeF, QStandardPaths, Qt, QThreadPool, QTimer, QUrl, Signal, Slot
 from PySide6.QtGui import QAction, QActionGroup, QBrush, QColor, QIcon, QPageLayout, QPageSize, QPdfWriter, QTextDocument
 from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDockWidget, QFileDialog, QFormLayout, QInputDialog, QLabel,
                                QListWidget, QListWidgetItem, QMainWindow, QMessageBox, QProgressBar, QPushButton, QTableWidget, QTableWidgetItem,
@@ -25,6 +25,7 @@ from ..tekla import servis
 from ..sehim import sehimler
 from ..tahkik import tahkik
 from .hesap import Kutu, SonucPaneli, YukPaneli, oklar, sekil_cizgi, yaz
+from .profil import ProfilSec
 from .sahne import RENK, Sahne, bicim
 
 TUR = {"kolon": "Kolon", "dikme": "Dikme (boru)", "kiris": "Kiriş", "makas": "Eğimli kiriş / makas", "asik": "Aşık", "kusak": "Cephe kuşağı", "capraz": "Çapraz", "boru": "Yatay boru", "levha": "Levha ve küçük parça"}
@@ -63,6 +64,7 @@ class Pencere(QMainWindow):
         self.sahne = Sahne(self)
         self.setCentralWidget(self.sahne)
         self.sahne.secildi.connect(self.secim)
+        self.sahne.cift.connect(lambda i: QTimer.singleShot(0, lambda: self.profil_degis(i)))   # fare olayi bitsin
         self._arac()
         self._sol()
         self._sag()
@@ -177,6 +179,11 @@ class Pencere(QMainWindow):
         self.form.setLayout(f)
         self.form.hide()
         y.addWidget(self.form)
+        self.profil_dugme = QPushButton("Profili değiştir…")
+        self.profil_dugme.setToolTip("Başka bir profil dener. Tekla modeli değişmez. Çubuğa ya da sonuç satırına çift tıklamak da aynı işi yapar.")
+        self.profil_dugme.clicked.connect(lambda: self.profil_degis(self.secili))
+        self.profil_dugme.hide()
+        y.addWidget(self.profil_dugme)
         self.yuk_ekle = QPushButton("Yük ekle")
         self.yuk_ekle.clicked.connect(lambda: self.yukler.ekle(self.secili))
         self.yuk_ekle.hide()
@@ -212,6 +219,7 @@ class Pencere(QMainWindow):
         self.sonuclar = SonucPaneli()
         self.sonuclar.gorunum.connect(self.sekil_goster)
         self.sonuclar.sec.connect(self.sonuc_git)
+        self.sonuclar.profil.connect(lambda i: QTimer.singleShot(0, lambda: self.profil_degis(i)))
         self.dok_sonuc = self._dok("Sonuçlar", self.sonuclar, Qt.DockWidgetArea.BottomDockWidgetArea)
 
     def showEvent(self, e):
@@ -400,6 +408,7 @@ class Pencere(QMainWindow):
         self.secili = i
         self.form.hide()
         self.yuk_ekle.hide()
+        self.profil_dugme.hide()
         if not i:
             self.bilgi.setText("Bir parçaya tıklayın.")
             return
@@ -412,9 +421,10 @@ class Pencere(QMainWindow):
                                + (f"<br>Ait olduğu parça: {_k(m.ad)} {_k(m.profil)}" if m else ""))
             return
         J = [j for j in M.birlesimler if i in j.cubuklar]
-        self.bilgi.setText(s + f"<br>Tür: {TUR[c.tur]}<br>{len(J)} birleşim, {max(len(c.dugum) - 1, 0)} hesap elemanı" + self.sonuclar.parca(i))
+        self.bilgi.setText(s + (f"<b style='color:#b4530a'>Hesapta denenen profil: {_k(c.profil)}</b> (Tekla'da değişmedi)<br>" if c.tekla else "") + f"<br>Tür: {TUR[c.tur]}<br>{len(J)} birleşim, {max(len(c.dugum) - 1, 0)} hesap elemanı" + self.sonuclar.parca(i))
         self.form.show()
         self.yuk_ekle.show()
+        self.profil_dugme.show()
         for k in (0, 1):
             q = self.uc[k]
             q.clear()
@@ -444,6 +454,24 @@ class Pencere(QMainWindow):
         i = self.secili
         self.proje.mesnet_sec(i, self.mesnet.currentData())
         self._yenile(i)
+
+    def profil_degis(self, i):
+        p = self.proje
+        if p is None or i not in p.model.cubuklar or not self.isEnabled() or QApplication.activeModalWidget():
+            return
+        if self._isler:
+            self.statusBar().showMessage("Önce süren işlem bitsin, sonra yeniden deneyin.", 6000)
+            return
+        if i in p.model.bagsiz:
+            self.statusBar().showMessage("Bu çubuk mesnete bağlı olmadığı için hesaba girmiyor.", 6000)
+            return
+        d = ProfilSec(self, p, i, self.sonuclar.T if self.sonuc else None, self.sonuclar.S if self.sonuc else None, p.yukler["cati"].get("cd"))
+        if not d.exec() or p is not self.proje:
+            return
+        p.profil_sec(d.ids, d.ad)
+        self._yenile(i)
+        if not an.eksikler(p.yukler, p.bolgeler):
+            self.analiz()
 
     def boy_degis(self, k, v):
         i, p, s = self.secili, self.proje, self.sonuc

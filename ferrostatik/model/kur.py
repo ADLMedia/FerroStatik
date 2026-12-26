@@ -34,6 +34,11 @@ class Cubuk:
     uc: list = field(default_factory=lambda: ["bos", "bos"])   # rijit | mafsal | mesnet | bos
     uc_neden: list = field(default_factory=lambda: ["", ""])
     dugum: list = field(default_factory=list)                  # [(eksen boyunca mm, dugum no)]
+    tekla: str = ""              # programda baska profil denendiyse Tekla'daki profil
+
+    @property
+    def asil(self):
+        return self.tekla or self.profil
 
     @property
     def L(self):

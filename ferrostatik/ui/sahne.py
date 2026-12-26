@@ -80,6 +80,7 @@ class _Ust(QWidget):
 
 
 class Sahne(QOpenGLWidget):
+    cift = Signal(str)               # cubuga cift tiklama
     secildi = Signal(str)            # '' = bosluk
 
     def __init__(self, ust=None):
@@ -476,6 +477,7 @@ class Sahne(QOpenGLWidget):
         i = self.bul(e.position().x(), e.position().y())
         if i:
             self.sec([i], True)
+            self.cift.emit(i)
 
     def bul(self, x, y) -> str:
         if self.proje is None or not hasattr(self, "mvp"):

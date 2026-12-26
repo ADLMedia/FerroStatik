@@ -59,7 +59,14 @@ Bilinmeyen kutu boş bırakılır; program değer uydurmaz ve eksikleri listeler
 ## 5. Burkulma boyları
 Program tutulma noktalarını modeldeki bağlantılardan bulur. Yanlış bulunan boy, parça seçilip `Ly`, `Lz` veya `Lb` kutusuna yazılarak düzeltilir. Kutu boşaltılırsa otomatik değere dönülür.
 
-## 6. Hesaba katılmayanlar
+## 6. Profil deneme
+Sonuç satırına veya 3B'de çubuğa çift tıklayın ya da **Profili değiştir…** düğmesine basın.
+- Aday profiller tahmini doluluk, sehim oranı ve toplam ağırlık farkıyla listelenir. Listede olmayan profil adı yazılarak denenir (örnek: `HEA260`, `C200x80x20x2.5`).
+- Değişiklik aynı ad ve profildeki bütün çubuklara, yalnız sınırı aşanlara veya tek çubuğa uygulanır. Ardından analiz yenilenir; kesin sonuç budur.
+- **Tekla'daki profile dön** değişikliği geri alır. Tekla modeli hiçbir durumda değişmez; değiştirilen profiller Özet'te ve raporda yazar.
+- Eksenler ve birleşimler eski profildeki yerinde kalır. Birleşimler yeni profile göre ayrıca düzenlenmelidir.
+
+## 7. Hesaba katılmayanlar
 - Kaynaklar, levhalar, moment aktaran alın levhaları ve cıvatada kaldırma (prying) etkisi
 - Taban plakaları, ankrajlar ve temeller
 - TBDY Bölüm 9'un enkesit, ek ve birleşim detayı kuralları
@@ -70,7 +77,7 @@ Program tutulma noktalarını modeldeki bağlantılardan bulur. Yanlış bulunan
 - Çatı ve cephe kenar şeritlerindeki yüksek rüzgâr emmesi; kaplamanın kuşakları yandan tutması
 - Yalnız çekmeye çalışan çaprazlar, seçenek işaretlenmezse basınçta da çalışır kabul edilir; ilgili çubukta uyarı yazılır. SAP2000 dosyasında çaprazlar her zaman iki yönde çalışır
 
-## 7. Paylaşma ve SAP2000
+## 8. Paylaşma ve SAP2000
 - **Dosyaya kaydet** tek bir `.fstatik` dosyası üretir. Dosyada bilgisayar yolları yer almaz, ancak modelin kendisi yer alır.
 - **SAP2000'e aktar** `.s2k` dosyası yazar. Deprem yükü bu dosyada yoktur.
 

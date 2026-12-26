@@ -1,6 +1,7 @@
 """Cekilen model + kullanici kararlari. Kararlar Tekla kimligiyle (GUID) saklanir, yeniden cekmede korunur."""
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 import re
@@ -8,6 +9,8 @@ from pathlib import Path
 
 import numpy as np
 
+from . import profil
+from ..solver.kesit import tamamla
 from .kur import kur
 from .oku import oku
 from .ucgen import kati
@@ -27,7 +30,8 @@ class Proje:
     def __init__(self, dizin: Path):
         self.dizin = Path(dizin)
         self.ham = oku(self.dizin / "model.jsonl")
-        self.kararlar = {"surum": SURUM, "uc": {}, "mesnet": {}, "tamam": [], "boy": {}}
+        self._kesitler = copy.deepcopy(self.ham.secs)        # Tekla'dan geldigi gibi; hesap eksikleri tamamlar, profil denemesi yenisini ekler
+        self.kararlar = {"surum": SURUM, "uc": {}, "mesnet": {}, "tamam": [], "boy": {}, "profil": {}}
         d = self.dizin / "kararlar.json"
         if d.exists():
             self.kararlar.update(json.loads(d.read_text(encoding="utf-8")))
@@ -47,7 +51,9 @@ class Proje:
         return self._bolge
 
     def kur(self):
+        self.ham.secs = copy.deepcopy(self._kesitler)
         self.model = kur(self.ham)
+        self._profiller()
         self._bolge = None
         self.oneri = {c.id: list(c.uc) for c in self.model.cubuklar.values()}
         self.eski_karar = []                                 # silinmis parcalara ait kararlar
@@ -63,6 +69,26 @@ class Proje:
             n = self.mesnet_dugumu(i)
             if n is not None:
                 self.model.mesnetler[n] = t
+
+    def _profiller(self):
+        D = {i: a for i, a in self.kararlar["profil"].items() if i in self.model.cubuklar}
+        if not D:
+            return
+        tamamla(self.ham, self.model.cubuklar)               # eski profilin degerleri, butun ornekleri degismeden once okunur
+        for i, ad in D.items():
+            c, s = self.model.cubuklar[i], profil.coz(ad, self.ham)
+            if s and s["p"] != c.profil and s["type"] == self.ham.secs[c.profil]["type"]:
+                self.ham.secs.setdefault(s["p"], s)
+                c.tekla, c.profil = c.profil, s["p"]
+
+    def profil_sec(self, L, ad):
+        """L: cubuklar; ad: denenecek profil, None: Tekla'daki profile don."""
+        for i in L:
+            if ad is None or ad == self.model.cubuklar[i].asil:
+                self.kararlar["profil"].pop(i, None)
+            else:
+                self.kararlar["profil"][i] = ad
+        self._bitir()
 
     def mesnet_dugumu(self, i):
         c = self.model.cubuklar.get(i)

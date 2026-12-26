@@ -331,6 +331,7 @@ def _tablo(basliklar):
 class SonucPaneli(QWidget):
     gorunum = Signal(object, float, bool)                    # (tur, anahtar) | None, kac kat (0: otomatik), yuk goster
     sec = Signal(str)
+    profil = Signal(str)                                     # satira cift tiklama
 
     def __init__(self):
         super().__init__()
@@ -396,6 +397,8 @@ class SonucPaneli(QWidget):
             self.sekme.addTab(t, ad)
         for t in (self.kesit, self.cubuk, self.mesnet, *(q[0] for q in self.ek_tablo.values())):
             t.cellClicked.connect(lambda r, _, t=t: self.sec.emit(t.item(r, 0).data(Qt.ItemDataRole.UserRole) or ""))
+            t.cellDoubleClicked.connect(lambda r, _, t=t: self.profil.emit(t.item(r, 0).data(Qt.ItemDataRole.UserRole) or ""))
+            t.setToolTip("Çift tıklayınca profili değiştirip deneyebilirsiniz.")
         self.bosalt()
 
     def bosalt(self, metin=None):
@@ -576,7 +579,7 @@ class SonucPaneli(QWidget):
         for k, s in sorted(n.items(), key=lambda q: -q[1]):
             m += f"<br>• Bakılmayan {s} çubuk: {k}"
         m += ("<br>• Rijitlikler 0,80 ile azaltıldı, ön kusur için düşey yükün binde 2'si yatay verildi (genel analiz yöntemi, K = 1). Burkulma boyları modeldeki bağlantılardan bulundu; yanlış olanı parçaya tıklayıp düzeltin."
-              "<br>• Kiriş ucundaki guseler (haunch) rijitlik ve dayanıma katıldı. Delik kaybı, burulma, çatı kaplamasının diyafram etkisi ve moment dağılımının olumlu etkisi (Cb) hesaba katılmadı. Boru ve kutularda et kalınlığı 0,93 ile çarpıldı.")
+              "<br>• Kiriş ucundaki guseler (haunch) rijitlik ve dayanıma katıldı. Delik kaybı, burulma, çatı kaplamasının diyafram etkisi ve I dışındaki profillerde moment dağılımının olumlu etkisi (Cb) hesaba katılmadı. Boru ve kutularda et kalınlığı 0,93 ile çarpıldı.")
         return m + "<br><br>"
 
     def _ozet(self, s, M):

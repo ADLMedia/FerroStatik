@@ -76,9 +76,11 @@ def yukle(M, h, C, B, y) -> Yukleme:
     def ekle(d, w):
         W[d] = W.get(d, 0) + w
     # kendi agirligi: cubuklar + baglanti levhalari (toplam Tekla agirligina oranlanir)
-    cub = sum(h.parts[i]["w"] for i in M.cubuklar if i not in M.bagsiz)
+    oran = {c.id: C.ks[c.profil].A / C.ks[c.asil].A for c in M.cubuklar.values() if c.tekla}   # programda degistirilen profiller
+    kg = lambda i: h.parts[i]["w"] * oran.get(i, 1.0)
+    cub = sum(kg(i) for i in M.cubuklar if i not in M.bagsiz)
     ana = {h.parts[i]["main"] for i in M.bagsiz}             # bagsiz adanin levhalari da sayilmaz
-    hep = sum(r["w"] for i, r in h.parts.items() if i not in M.haric and i not in M.bagsiz and r["main"] not in ana)
+    hep = sum(kg(i) for i, r in h.parts.items() if i not in M.haric and i not in M.bagsiz and r["main"] not in ana)
     kat = max(hep / cub, 1.0) if cub else 1.0
     if kat > 1.6:
         Y.varsayim.append(f"Levha ve küçük parçalar çubuk ağırlığının %{(kat - 1) * 100:.0f} kadarı; ağırlık çubuklara eşit yayıldı.")
@@ -135,6 +137,13 @@ def yukle(M, h, C, B, y) -> Yukleme:
                 for k in range(3):
                     np.add.at(f, 6 * np.array([e[u] for e in C.el]) + k, q[:, k] * C.L / 2)
         Y.varsayim.append("Çatı kaplamasının aşıkları yana dönmeye karşı tuttuğu kabul edildi (sizin seçiminiz); kaplama ve vidaları buna uygun olmalı.")
+    if oran:
+        g = {}
+        for i in oran:
+            v = g.setdefault((M.cubuklar[i].tekla, M.cubuklar[i].profil), [0, 0.0])
+            v[0], v[1] = v[0] + 1, v[1] + kg(i) - h.parts[i]["w"]
+        Y.varsayim.append("Programda profil değiştirildi, Tekla modeli değişmedi: " + "; ".join(f"{a} → {b} ({n} adet, {k:+.0f} kg)" for (a, b), (n, k) in sorted(g.items()))
+                          + ". Eksenler ve birleşimler eski yerinde kaldı; birleşimleri yeni profile göre ayrıca düzenleyin.")
     for d in [d for d in W if not np.any(W[d])]:
         del W[d]
     for b in B:

@@ -160,7 +160,7 @@ class Guse(unittest.TestCase):
 
     def kur(self, baslik=True):
         from types import SimpleNamespace as N
-        c = N(id="k", a=np.array([100.0, 50, 3000]), yon=np.array([1.0, 0, 0]), yerel=np.array([0, 0, 1.0]), L=6000.0, tur="kiris", profil="P")
+        c = N(id="k", a=np.array([100.0, 50, 3000]), yon=np.array([1.0, 0, 0]), yerel=np.array([0, 0, 1.0]), L=6000.0, tur="kiris", profil="P", asil="P")
 
         def levha(ks, y):                                    # ks: xz duzleminde cokgen, y: yari genislik
             on, ar = ([[100 + u, 50 + v, 3000 + w] for u, w in ks] for v in (y, -y))

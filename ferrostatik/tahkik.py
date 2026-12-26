@@ -67,7 +67,7 @@ class Boylar:
             return True, True, True, True
         M, z = self.M, c.yerel / np.linalg.norm(c.yerel)
         y = np.cross(z, c.yon)
-        yk = float(self.h.secs[c.profil].get("HEIGHT") or 0)
+        yk = float(self.h.secs[c.asil].get("HEIGHT") or 0)
         o = [False] * 4
         uc = n in (c.dugum[0][1], c.dugum[-1][1])
         komsu = [M.cubuklar[i] for i, _ in self.uye[g] if i != c.id]

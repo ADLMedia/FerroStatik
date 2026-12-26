@@ -52,6 +52,7 @@ Sonraki açılışlarda `FerroStatik.bat` yeterlidir. Tekla modeliniz açıkken 
 | **Kesit kontrolü** | Çelik Yapılar Yönetmeliği'ne göre çekme, burkulma, yanal burkulmalı eğilme, kesme ve bileşik etki. Genel analiz yöntemi kullanılır. Burkulma boyları modelden bulunur, elle düzeltilebilir. Soğuk şekillendirilmiş C aşıklar TS EN 1993-1-3'e göre kontrol edilir. |
 | **3B görünüm** | Katı ve hesap modeli, zorlanma renkleri, şekil değiştirme, titreşim modları, yük okları. |
 | **Proje dosyası (`.fstatik`)** | Model, seçimler ve yükler tek dosyada. Tekla olmayan bilgisayarda açılır. Bilgisayar yolları yazılmaz. |
+| **Profil deneme** | Çubuğa çift tıklanınca aday profiller tahmini doluluk, sehim ve ağırlık farkıyla listelenir; seçilen profille analiz yenilenir. Tekla modeli değişmez. |
 | **Stud'lu kiriş** | İki ucu mafsallı döşeme kirişlerinde isteğe bağlı kompozit hesap: kısmi etkileşim, detay koşulları ve beton dökülürken çelik kiriş kontrolü. |
 | **Sehim ve öteleme** | Düşey sehim sınırları, depremde kat ötelemesi (TBDY 4.9.1), rüzgârda bilgi amaçlı öteleme. |
 | **Cıvata** | Mafsallı uçlarda, seçilen cıvata sınıfıyla kesme, delik ezilmesi, çekme ve delikli kesitte kopma. |

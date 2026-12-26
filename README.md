@@ -66,6 +66,7 @@ flowchart LR
 | **Loads** | Roof, floor, snow and additional loads; wind to TS EN 1991-1-4 and seismic to TBDY 2018 (modal response spectrum). Values that are not entered are never assumed: the analysis does not start. |
 | **Analysis** | 3D frame solver, LRFD load combinations, rigid floor diaphragms, optional tension-only X-braces. Loads and reactions are compared on every run; if they do not balance, no results are shown. |
 | **Member checks** | Tension, flexural and torsional buckling, bending with lateral-torsional buckling, shear and combined forces to the Turkish steel code (ÇYTHYE, LRFD), using the direct analysis method with reduced stiffness and notional loads. Buckling lengths are found from the model and can be overridden. Cold-formed lipped C sections are checked to EN 1993-1-3, including purlins restrained by sheeting. |
+| **Section trials** | Double-click a member to list alternative sections with estimated utilisation, deflection and weight change, then re-run the analysis. The Tekla model stays unchanged. |
 | **Composite beams** | Optional shear-stud design of simply supported floor beams: partial interaction, detailing rules and the bare-steel construction stage. |
 | **Serviceability** | Vertical deflection limits, seismic storey drift (TBDY 4.9.1) and wind sway for information. |
 | **Bolts** | Shear, bearing, tension and net-section rupture at pinned member ends for a user-selected bolt class, with overstrength-amplified seismic forces. |

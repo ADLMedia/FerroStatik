@@ -103,7 +103,7 @@ def _tavanlar(M, h, var):
             if c.id in dolu or c.id in M.bagsiz or c.tur not in ("boru", "kiris") or abs(c.yon[2]) > 0.05 or c.L < 1000:
                 continue
             if (o[:2] > lo[:2] - 300).all() and (o[:2] < hi[:2] + 300).all() and -200 < o[2] - hi[2] < 300:
-                d[c.profil, round(np.degrees(np.arctan2(c.yon[1], c.yon[0])) / 10) % 18].append(c)
+                d[c.asil, round(np.degrees(np.arctan2(c.yon[1], c.yon[0])) / 10) % 18].append(c)
         if not d:
             continue
         cs = max(d.values(), key=lambda v: sum(c.L for c in v))
