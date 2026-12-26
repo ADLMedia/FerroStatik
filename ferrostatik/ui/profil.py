@@ -20,7 +20,7 @@ class ProfilSec(QDialog):
         self.eski, self.ad, self.ids = {**h.secs[c.profil], "p": c.profil}, None, []
         self.T, self.S, self.cd = T or {}, S or {}, cd
         self.setWindowTitle(f"Profili değiştir – {c.ad or 'Adsız'} {c.profil}")
-        self.resize(560, 560)
+        self.resize(640, 560)
         v = QVBoxLayout(self)
         ayni = [d.id for d in M.cubuklar.values() if (d.ad, d.profil, d.tur) == (c.ad, c.profil, c.tur)]
         asan = [d for d in ayni if d in self.T and (self.T[d].oran or 0) > 1]
@@ -38,18 +38,20 @@ class ProfilSec(QDialog):
         f.addRow("Listede yoksa yazın", self.yazi)
         v.addLayout(f)
         self.t = QTableWidget(0, 5)
-        self.t.setHorizontalHeaderLabels(["Profil", "kg/m", "Tahmini doluluk", "Tahmini sehim oranı", "Ağırlık farkı kg"])
+        self.t.setHorizontalHeaderLabels(["Profil", "kg/m", "Doluluk (tahmin)", "Sehim (tahmin)", "Fark kg"])
         self.t.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.t.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.t.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self.t.verticalHeader().hide()
         self.t.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+        self.t.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
         v.addWidget(self.t)
         n = QLabel("Tahmin, kuvvetler aynı kalırsa çıkacak değerdir; kesin sonuç analizden sonra görünür. Tekla modeli değişmez."
                    + (f"<br>Tekla'daki profil: <b>{c.asil}</b>" if c.tekla else ""))
         n.setWordWrap(True)
         v.addWidget(n)
         d = QDialogButtonBox(QDialogButtonBox.StandardButton.Cancel)
+        d.button(QDialogButtonBox.StandardButton.Cancel).setText("Vazgeç")
         self.tamam = d.addButton("Değiştir ve analiz et", QDialogButtonBox.ButtonRole.AcceptRole)
         if any(M.cubuklar[j].tekla for j in ayni):
             g = d.addButton("Tekla'daki profile dön", QDialogButtonBox.ButtonRole.ResetRole)
