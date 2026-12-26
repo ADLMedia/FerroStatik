@@ -10,7 +10,7 @@ from pathlib import Path
 from PySide6.QtCore import QMarginsF, QObject, QRunnable, QSizeF, QStandardPaths, Qt, QThreadPool, QTimer, QUrl, Signal, Slot
 from PySide6.QtGui import QAction, QActionGroup, QBrush, QColor, QIcon, QPageLayout, QPageSize, QPdfWriter, QTextDocument
 from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDockWidget, QFileDialog, QFormLayout, QInputDialog, QLabel,
-                               QListWidget, QListWidgetItem, QMainWindow, QMessageBox, QProgressBar, QPushButton, QTableWidget, QTableWidgetItem,
+                               QListWidget, QListWidgetItem, QMainWindow, QMessageBox, QProgressBar, QPushButton, QScrollArea, QTableWidget, QTableWidgetItem,
                                QToolBar, QVBoxLayout, QWidget)
 
 from .. import __version__
@@ -90,6 +90,15 @@ class Pencere(QMainWindow):
         self.a_kaydet = t.addAction("Dosyaya kaydet", self.dosyaya)
         self.a_kaydet.setToolTip("Model, seçimler ve yükler tek dosyaya yazılır; FerroStatik olan herkes açabilir.")
         self.a_kaydet.setEnabled(False)
+        self.a_analiz = QAction("▶  Analiz et", self)
+        self.a_analiz.setShortcut("F5")
+        self.a_analiz.setToolTip("Girilen yüklerle hesabı yapar (F5)")
+        self.a_analiz.triggered.connect(self.analiz_iste)
+        self.a_analiz.setEnabled(False)
+        t.addAction(self.a_analiz)
+        self.analiz_dugme = t.widgetForAction(self.a_analiz)
+        self.analiz_dugme.setStyleSheet("QToolButton { background:#1f8a4c; color:white; font-weight:bold; padding:5px 14px; margin:0 6px; border-radius:4px; }"
+                                        "QToolButton:hover { background:#27a35b; } QToolButton:disabled { background:#4a5058; color:#a0a6ae; }")
         t.addSeparator()
         g = QActionGroup(self)
         self.a_gor = {}
@@ -120,8 +129,16 @@ class Pencere(QMainWindow):
         for a in (self.a_pdf, self.a_csv):
             a.setEnabled(False)
 
-    def _dok(self, ad, w, yer):
+    def _dok(self, ad, w, yer, kaydir=False):
+        """kaydir: icerik uzayinca pencere buyumesin, bolum kendi icinde kaysin."""
         d = QDockWidget(ad, self)
+        if kaydir:
+            k = QScrollArea()
+            k.setWidgetResizable(True)
+            k.setFrameShape(QScrollArea.Shape.NoFrame)
+            k.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+            k.setWidget(w)
+            w = k
         d.setWidget(w)
         d.setFeatures(QDockWidget.DockWidgetFeature.DockWidgetMovable)
         self.addDockWidget(yer, d)
@@ -148,7 +165,8 @@ class Pencere(QMainWindow):
         ac.setWordWrap(True)
         y.addWidget(ac)
         y.addStretch()
-        self._dok("Model", w, Qt.DockWidgetArea.LeftDockWidgetArea)
+        d = self._dok("Model", w, Qt.DockWidgetArea.LeftDockWidgetArea, True)
+        d.widget().setMinimumWidth(250)
 
     def _sag(self):
         w = QWidget()
@@ -192,9 +210,9 @@ class Pencere(QMainWindow):
         self.yuk_ekle.hide()
         y.addWidget(self.yuk_ekle)
         y.addStretch()
-        d = self._dok("Seçilen parça", w, Qt.DockWidgetArea.RightDockWidgetArea)
+        d = self._dok("Seçilen parça", w, Qt.DockWidgetArea.RightDockWidgetArea, True)
         self.yukler = YukPaneli()
-        self.yukler.analiz.connect(self.analiz)
+        self.yukler.hazir.connect(self._analiz_ipucu)
         self.yukler.degisti.connect(self.eskidi)
         self.yukler.kapasite.connect(self.kapasite)
         self.yukler.afad.connect(self.afad)
@@ -246,7 +264,7 @@ class Pencere(QMainWindow):
         self._isler.add(i)
         self.statusBar().showMessage(mesaj)
         self.ilerleme.show()
-        for a in (self.a_cek, self.a_ac, self.a_kaydet, self.yukler):
+        for a in (self.a_cek, self.a_ac, self.a_kaydet, self.a_analiz, self.yukler):
             a.setEnabled(False)
 
         def son():
@@ -255,7 +273,8 @@ class Pencere(QMainWindow):
             self.statusBar().clearMessage()
             for a in (self.a_cek, self.a_ac, self.yukler):
                 a.setEnabled(True)
-            self.a_kaydet.setEnabled(self.proje is not None)
+            for a in (self.a_kaydet, self.a_analiz):
+                a.setEnabled(self.proje is not None)
 
         def tamam(r):
             son()
@@ -359,6 +378,7 @@ class Pencere(QMainWindow):
         i = self.proje.ham.info
         self.setWindowTitle(f"FerroStatik – {i['name'].removesuffix('.db1')}")
         self.a_kaydet.setEnabled(True)
+        self.a_analiz.setEnabled(True)
         self.sahne.yukle(self.proje, u)
         self._cerceve = None
         self.eskidi()
@@ -572,6 +592,20 @@ class Pencere(QMainWindow):
                 [f"En büyük: {en / an.KG:.0f} kg/m", f"Toplam düşey: {abs(top[2::6].sum()) / 9810:.1f} ton"] if len(P) else ["Bu türde yük girilmemiş."]))
             self._gor("hesap")
         self.calis(is_, bitti, "Yükler dağıtılıyor…")
+
+    def _analiz_ipucu(self, hazir):
+        self.a_analiz.setToolTip("Girilen yüklerle hesabı yapar (F5)" if hazir else "Önce eksik yük bilgilerini girin; basınca listesi gösterilir (F5)")
+
+    def analiz_iste(self):
+        """Ustteki dugme: eksik bilgi varsa nerede oldugunu gosterir."""
+        if self.proje is None or self._isler:
+            return
+        e = an.eksikler(self.proje.yukler, self.proje.bolgeler)
+        if not e:
+            self.analiz()
+            return
+        self.dok_yuk.raise_()
+        QMessageBox.information(self, "Eksik bilgi var", "Analizden önce sağdaki “Yükler” bölümünde şunları girin:\n\n• " + "\n• ".join(e))
 
     def analiz(self):
         p = self.proje

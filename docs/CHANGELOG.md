@@ -5,6 +5,7 @@ Bu dosya **FerroStatik** projesindeki önemli değişiklikleri [Keep a Changelog
 ## [Unreleased]
 
 ### Eklenenler (Added)
+- **Analiz et düğmesi** üst araç çubuğunda ve her zaman görünür (F5). Eksik bilgi varsa hangisi olduğu yazılır.
 - **Claude sohbeti:** Yükler yazıyla girilebilir, analiz çalıştırılabilir ve sonuçlar sorulabilir. Yük değişikliği ekranda onaylanmadan uygulanmaz. Claude aboneliği (kurulu Claude Code) veya API anahtarı kullanılır; program sohbetsiz de çalışır.
 - **Kolon ayağı kontrolü:** Taban plakası, ankraj ve beton (ÇYTHYE 13.7–13.8, TS EN 1992-4) iki yönlü momentle hesaplanır; deprem D ile büyütülür. Zemin bilgisi girilirse gereken kare temel boyutu bulunur. Levha eğilmesi SCI P398 Örnek E.1 ile sınandı.
 - **Alın levhası kontrolü:** Moment aktaran cıvatalı uçlarda cıvata, levha, kolon başlığı ve gövdesi, başlık kaynağı hesaplanır (TS EN 1993-1-8 T parçası, ÇYTHYE Bölüm 13). Çekme bölgesi SCI P398 Örnek C.1 ile sınandı.
@@ -34,6 +35,7 @@ Bu dosya **FerroStatik** projesindeki önemli değişiklikleri [Keep a Changelog
 - **PDF rapor** ve sonuç tablolarının Excel'e aktarımı.
 
 ### Düzeltmeler (Fixed)
+- Sonuç satırına tıklayınca pencere büyüyüp ekrandan taşmıyor; parça zaten görünüyorsa 3B görünüm yerinde kalıyor.
 - **Mod sayısı:** Deprem hesabı 40 modda duruyor, bazı iç kuvvetler %7'ye kadar sapıyordu. Artık en az 120 mod kullanılır.
 - **Kat diyaframı:** Döşeme, kolon düğümü yerine kendi düğümünün yüksekliğinden bağlanır.
 - Guseli modelde SAP2000'e aktarma hata verip duruyordu.

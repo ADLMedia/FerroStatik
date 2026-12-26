@@ -143,14 +143,27 @@ class Sahne(QOpenGLWidget):
         if git:
             k = [self.sira[i] for i in ids if i in self.sira]
             v = self.V[np.isin(self.S, k)] if k else np.zeros((0, 3))
-            if len(v):
+            if len(v) and yer is None and self._gorunuyor(v):
+                pass                                         # zaten ekranda: gorunum ziplamasin
+            elif len(v):
                 boy = float(np.linalg.norm(np.ptp(v, 0)))
                 self.hedef = np.array(yer, float) if yer is not None else (v.min(0) + v.max(0)).astype(float) / 2
-                self.uzak = min(max(boy * 1.6, 2500.0), 9000.0 if yer is not None else 1e9)
+                self.uzak = min(max(boy * 2.2, 2500.0), 9000.0 if yer is not None else 1e9)
             elif yer is not None:
                 self.hedef, self.uzak = np.array(yer, float), 4000.0
         self._renk = self._yeni = True
         self.update()
+
+    def _gorunuyor(self, v):
+        """Parca butunuyle ekranda ve secilebilecek buyuklukte mi?"""
+        a, b = v.min(0), v.max(0)
+        k = np.array([[x, y, z] for x in (a[0], b[0]) for y in (a[1], b[1]) for z in (a[2], b[2])], float)
+        self.mvp = self.matris()
+        e, g = self.ekran(k), np.array([self.width(), self.height()])
+        if (e[:, 2] <= 0).any():
+            return False                                     # kameranin arkasinda
+        e = e[:, :2]
+        return bool((e >= 0).all() and (e <= g).all() and (np.ptp(e, 0) / g).max() > 0.08)
 
     def sigdir(self):
         v = self.V if len(self.V) else None

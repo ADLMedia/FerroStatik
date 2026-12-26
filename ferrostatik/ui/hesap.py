@@ -56,7 +56,7 @@ class Kutu(QLineEdit):
 
 class YukPaneli(QScrollArea):
     degisti = Signal()
-    analiz = Signal()
+    hazir = Signal(bool)             # analiz icin eksik bilgi kalmadi
     kapasite = Signal(str, str)      # doseme bolgesi: ad, baslik
     afad = Signal()
     afad_yer = Signal()
@@ -250,10 +250,6 @@ class YukPaneli(QScrollArea):
         self.eksik = QLabel()
         self.eksik.setWordWrap(True)
         y.addWidget(self.eksik)
-        self.dugme = QPushButton("Analiz et")
-        self.dugme.setStyleSheet("font-weight:bold; padding:8px")
-        self.dugme.clicked.connect(self.analiz.emit)
-        y.addWidget(self.dugme)
         y.addStretch()
         self._eksik_yaz()
 
@@ -261,7 +257,7 @@ class YukPaneli(QScrollArea):
         e = an.eksikler(self.proje.yukler, self.proje.bolgeler)
         self.eksik.setText("<b>Girilmesi gerekenler</b><br>• " + "<br>• ".join(e) if e else "Bilgiler tamam.")
         self.eksik.setStyleSheet("color:#b4530a" if e else "color:#1d7a46")
-        self.dugme.setEnabled(not e)
+        self.hazir.emit(not e)
 
     def _yaz(self, d, k, v):
         d[k] = v
@@ -383,7 +379,7 @@ class SonucPaneli(QWidget):
         y.addLayout(h)
         self.sekme = QTabWidget()
         y.addWidget(self.sekme)
-        self.ozet = QLabel("Henüz analiz yapılmadı. Sağdaki “Yükler” bölümünü doldurup “Analiz et”e basın.")
+        self.ozet = QLabel("Henüz analiz yapılmadı. Sağdaki “Yükler” bölümünü doldurup üstteki “▶ Analiz et”e basın.")
         self.ozet.setWordWrap(True)
         self.ozet.setAlignment(Qt.AlignmentFlag.AlignTop)
         self.ozet.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
