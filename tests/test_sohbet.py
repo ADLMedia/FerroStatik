@@ -78,7 +78,7 @@ class Araclar(unittest.TestCase):
 
     @unittest.skipUnless(sys.platform == "win32", "Windows")
     def test_anahtar(self):
-        ad = "FerroStatik/test"
+        ad = f"FerroStatik/test{os.getpid()}"
         try:
             anahtar.yaz("deneme-ğ", ad)
             self.assertEqual(anahtar.oku(ad), "deneme-ğ")
@@ -198,6 +198,7 @@ class Panel(unittest.TestCase):
     """Onay: arac istegi arka plandan gelir, kullanici basmadan hicbir sey degismez."""
 
     def test_onay(self):
+        import shiboken6
         from PySide6.QtCore import QCoreApplication
         from PySide6.QtWidgets import QApplication
 
@@ -244,7 +245,10 @@ class Panel(unittest.TestCase):
             s.durdur()                                       # bekleyen arac serbest kalir
             bekle(lambda: C[-1][1] is True)
             self.assertIsNone(s.onay)
-            s.kapat()
+            s.son()
+            self.assertFalse(s._is.is_alive())
+            QCoreApplication.processEvents()
+            shiboken6.delete(s)                              # pencere QApplication'dan once yikilsin
 
 
 if __name__ == "__main__":

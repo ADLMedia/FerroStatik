@@ -49,6 +49,7 @@ class Sohbet(QWidget):
     def __init__(self, pencere, kur=None):
         super().__init__()
         self.w, self.kur_, self.b = pencere, kur, None
+        self._is = None
         self.no, self.mesgul, self.L, self.bekleyen, self.onay = 0, False, [], set(), None
         self.k = _Kopru()
         self.k.parca.connect(self._parca)
@@ -170,6 +171,12 @@ class Sohbet(QWidget):
         if b:
             b.kapat()
 
+    def son(self):
+        """Program kapanirken: arka plandaki is bitmeden pencere yikilmasin."""
+        self.kapat()
+        if self._is:
+            self._is.join(3)
+
     def sifirla(self):
         self.kapat()
         self.L = []
@@ -210,7 +217,8 @@ class Sohbet(QWidget):
             except Exception as x:
                 h = f"Olmadı: {x}"
             self.k.bitti.emit(no, h)
-        threading.Thread(target=is_, daemon=True).start()
+        self._is = threading.Thread(target=is_, daemon=True)
+        self._is.start()
 
     def _bitti(self, no, hata):
         if no != self.no:
@@ -224,6 +232,8 @@ class Sohbet(QWidget):
 
     # ---- araclar: istek arka plandan gelir, is ekran is parcaciginda yapilir
     def _arac(self, no, ad, girdi):
+        if no != self.no:
+            return "İptal edildi", True
         q = _Istek(ad, girdi)
         self.k.istek.emit(no, q)
         q.olay.wait()
