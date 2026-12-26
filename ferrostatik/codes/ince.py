@@ -1,10 +1,11 @@
-"""Soguk sekillendirilmis dudakli C kesit, TS EN 1993-1-3:2006. Denklem ve madde numaralari standarttakilerdir. N, mm.
+"""Soguk sekillendirilmis dudakli C ve Z kesit, TS EN 1993-1-3:2006. Denklem ve madde numaralari standarttakilerdir. N, mm.
 
 Kesit orta cizgisiyle ve keskin koseli alinir (5.1(3)). Dayanimlar, yuk birlesimleri YDKT oldugu icin gM yerine 0.90 ile kullanilir.
 """
 from __future__ import annotations
 
 import math
+import re
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -36,6 +37,7 @@ class Ince:
     Aeff: float = 0.0
     eN: float = 0.0               # eksenel basincta etkin kesit merkezinin kaymasi (6.1.3(3))
     Weff: float = 0.0
+    z: bool = False               # Z kesit: ust ve alt baslik ters yonde
     ara: dict = field(default_factory=dict)
 
     @property
@@ -119,17 +121,18 @@ def _ozellik(P):
     return A, o, sum(p[2] + p[0] * (p[1] - o) ** 2 for p in P)
 
 
-def kesit(h, b, c, t, fy, E=E_CELIK):
-    """Brut ve etkin kesit degerleri. Kapsam disi oranda (None, neden)."""
+def kesit(h, b, c, t, fy, E=E_CELIK, z=False):
+    """Brut ve etkin kesit degerleri. z: Z kesit; Iy, Iz govdeye dik ve paralel eksenlerdedir, kaplamanin tuttugu asik govde dogrultusunda egilir. Kapsam disi oranda (None, neden)."""
     if min(h, b, t) <= 0 or c < 0:
         return None, "Kesit ölçüleri eksik"
     if b / t > 60 or c / t > 50 or h / t > 500:
         return None, "Kesit oranları TS EN 1993-1-3 sınırlarının dışında (Tablo 5.1)"
     if c / b > 0.6:
         return None, "Dudak boyu TS EN 1993-1-3 sınırının dışında (5.2)"
-    k = Ince(h, b, c, t, fy, E)
+    k = Ince(h, b, c, t, fy, E, z=z)
     H, B, D = k.hp, k.bp, max(k.cp, 0.0)
-    P = [(B, D), (B, 0), (0, 0), (0, H), (B, H), (B, H - D)]
+    a = -B if z else B
+    P = [(B, D), (B, 0), (0, 0), (0, H), (a, H), (a, H - D)]
     k.A, o, k.Iy, k.Iz, k.It, s, k.Iw = acik_kesit(P if D > 0 else P[1:5], t)
     k.es, k.yo = -float(s[0]), float(o[0] - s[0])
     k.Wy, k.Wz = k.Iy / (H / 2), k.Iz / max(B - o[0], o[0])
@@ -152,7 +155,7 @@ def kesit(h, b, c, t, fy, E=E_CELIK):
     b1, b2, c1, x = _baslik(k, 1)
     rw = _ro(H / t / (28.4 * ep * 2), 1)
     Ax = 2 * (b1 * t + (b2 + c1) * t * x) + rw * H * t
-    k.eN = abs(2 * (b1 * t * b1 / 2 + b2 * t * x * (B - b2 / 2) + c1 * t * x * B) / Ax - float(o[0]))
+    k.eN = 0.0 if z else abs(2 * (b1 * t * b1 / 2 + b2 * t * x * (B - b2 / 2) + c1 * t * x * B) / Ax - float(o[0]))
     k.Aeff = min(Ax, k.A)
     return k, ""
 
@@ -210,12 +213,14 @@ class SerbestBaslik:
 
 
 def serbest_baslik(k: Ince, CD):
-    """CD: kaplamanin donme rijitligi N (= Nm/m/rad); 0 ise yay yok. Vida baslik ortasinda sayilir."""
+    """CD: kaplamanin donme rijitligi N (= Nm/m/rad); 0 ise yay yok. Vida baslik ortasinda sayilir;
+    Z kesitte kh iki terimin farki oldugu icin vidanin yeri belirleyicidir: basligin orta yarisindaki en elverissiz yer alinir."""
     g = k.h / 5
     A, o, I = _ozellik([(g * k.t, 0, g * k.t**3 / 12), (k.bp * k.t, k.bp / 2, k.t * k.bp**3 / 12), (max(k.cp, 0) * k.t, k.bp, max(k.cp, 0) * k.t**3 / 12)])
     a = k.b / 2
+    kz = k.h * k.t * (k.b**2 + 2 * k.c * k.b - 2 * k.c**2 * k.b / k.h) / (4 * k.Iy) if k.z else 0.0     # Sekil 10.3a, basit simetrik Z
     K = 1 / (4 * (1 - NU**2) * k.h**2 * (k.h + 2 * a + k.b) / (k.E * k.t**3) + k.h**2 / CD) if CD else 0.0   # Denk. 10.13, bmod buyugu
-    return SerbestBaslik(I / max(o, k.bp - o), math.sqrt(I / A), I, K, (k.es + a) / k.h, k.es / k.h)   # Sekil 10.3; C kesitte Iyz = 0
+    return SerbestBaslik(I / max(o, k.bp - o), math.sqrt(I / A), I, K, max(abs(kz - k.b / 4 / k.h), abs(kz - 0.75 * k.b / k.h)) if k.z else (k.es + a) / k.h, kz if k.z else k.es / k.h)   # Sekil 10.3b, c; C kesitte Iyz = 0
 
 
 def kaldirma(k: Ince, s: SerbestBaslik, La, asagi=False):
@@ -228,3 +233,56 @@ def kaldirma(k: Ince, s: SerbestBaslik, La, asagi=False):
     l = n[0] * La * (1 + n[1] * min(R, 200.0) ** n[2]) ** n[3]
     lam = l / s.i / (math.pi * math.sqrt(k.E / k.fy))
     return _khi(lam, 0.34, 0.4, 0.75), kr
+
+
+def tamamla(h):
+    """Tekla ince C ve Z profilin ataletini vermez; kesitten hesaplanir. Tekla taninmayan her profile (somun, panel) "Z" der:
+    olculeri ve alani tutan gercek Z asik "ZZ" turune cevrilir, digerleri "Z" kalir."""
+    kat = None
+    for p, s in h.secs.items():
+        tip = s.get("type")
+        if tip not in ("C", "Z", "ZZ"):
+            continue
+        H, W, A = (float(s.get(k) or 0) for k in ("HEIGHT", "WIDTH", "P_CROSS_SECTION_AREA"))
+        t = float(s.get("P_PLATE_THICKNESS") or s.get("P_WEB_THICKNESS") or 0)
+        b = W
+        if tip != "C":
+            s["type"] = "Z"
+            m = re.fullmatch(r"\s*Z[A-Z]{0,2}[ _-]?(\d.*)", p.upper())
+            v = [float(q.replace(",", ".")) for q in re.findall(r"\d+(?:[.,]\d+)?", m[1])] if m else []
+            if not v or H <= 0 or A <= 0:
+                continue
+            if len(v) in (3, 4) and abs(v[0] - H) < 1:       # ZZ200-2-20-70 (yukseklik-kalinlik-dudak-genislik), Z200-5-70
+                t, b = min(v[1:]), max(v[1:])
+            elif t > 0:                                      # katalog adi: genislik kati modelden (iki baslik ters yonde: toplam 2b - t)
+                if kat is None:
+                    kat = {}
+                    for r in h.parts.values():
+                        kat.setdefault(r["p"], r)
+                b = (_genislik(kat.get(p), H) + t) / 2
+            if min(t, b) <= 0 or min(t, b) * 3 > max(t, b):
+                continue
+        if min(H, b, t, A) <= 0:
+            continue
+        c = max(dudak(H, b, t, A), 0.0)
+        k = kesit(H, b, c, t, 235.0, z=tip != "C")[0]
+        if not k or abs(k.A / A - 1) > 0.03 or tip != "C" and len(v) == 4 and abs(sorted(v[1:])[1] - c) > 1.5:
+            continue
+        if tip != "C":
+            s.update(type="ZZ", WIDTH=b, P_PLATE_THICKNESS=t)
+        for a, d in (("P_MOMENT_OF_INERTIA_X", k.Iy), ("P_MOMENT_OF_INERTIA_Y", k.Iz), ("P_TORSIONAL_CONSTANT", k.It), ("P_PLASTIC_MODULUS_X", k.Wy), ("P_PLASTIC_MODULUS_Y", k.Wz)):
+            if not s.get(a):
+                s[a] = float(d)
+
+
+def _genislik(r, H):
+    """Z parcanin kati modelden toplam genisligi: iki en kesit olcusunden yukseklik olmayani."""
+    if not r or not r.get("f") or len(r["cl"]) < 2:
+        return 0.0
+    x = np.subtract(r["cl"][-1], r["cl"][0])
+    x = x / np.linalg.norm(x)
+    y = np.asarray(r["ay"], float)
+    y = y - (y @ x) * x
+    y /= max(np.linalg.norm(y), 1e-9)
+    V = np.array([q for f in r["f"] for l in f for q in l], float)
+    return max((float(np.ptp(V @ y)), float(np.ptp(V @ np.cross(x, y)))), key=lambda g: abs(g - H))

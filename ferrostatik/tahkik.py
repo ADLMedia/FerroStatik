@@ -428,24 +428,27 @@ def _kontrol(M, h, s, boylar, B, ek):
 
 
 def _ince(M, h, s, boylar, B, out, Ne, x0, x1, Yp, Yn, Mz, Nb, Nc, V, wz):
-    """Soguk sekillendirilmis C profil, TS EN 1993-1-3. Kaplamanin tuttugu asikta 10.1 (dis baslik tutulu, ic baslik serbest), digerinde 6.1 ve 6.2."""
+    """Soguk sekillendirilmis C ve Z profil, TS EN 1993-1-3. Kaplamanin tuttugu asikta 10.1 (dis baslik tutulu, ic baslik serbest), digerinde 6.1 ve 6.2."""
     C, K, D = s.C, {}, {}
     cd = float(getattr(s, "cd", 0) or 0)
     for q, (i, a, b) in enumerate(C.meta):
         c = M.cubuklar[i]
         p = h.secs[c.profil]
-        if p.get("type") != "C" or c.L < KISA or x1[q] - x0[q] < 1:
+        if p.get("type") not in ("C", "ZZ") or c.L < KISA or x1[q] - x0[q] < 1:
             continue
         if (c.profil, c.malzeme) not in K:
             H, Bf, t, A = (float(p.get(k) or 0) for k in ("HEIGHT", "WIDTH", "P_PLATE_THICKNESS", "P_CROSS_SECTION_AREA"))
             Fy = celik.akma(c.malzeme, t) if t else None
             K[c.profil, c.malzeme] = ((None, "Kesit ölçüleri Tekla'da eksik") if min(H, Bf, t, A) <= 0 else (None, f"Malzeme tanınmadı ({c.malzeme or 'boş'})") if not Fy
-                                      else ince.kesit(H, Bf, max(ince.dudak(H, Bf, t, A), 0.0), t, Fy))
+                                      else ince.kesit(H, Bf, max(ince.dudak(H, Bf, t, A), 0.0), t, Fy, z=p["type"] == "ZZ"))
         k, neden = K[c.profil, c.malzeme]
         if not k:
             out[i] = Tahkik(None, neden)
             continue
         el, tut = boylar.get(i, {}), i in s.ust_tutulu
+        if k.z and not tut:
+            out[i] = Tahkik(None, "Z aşık yalnız çatı kaplaması tutuyorsa kontrol edilir (TS EN 1993-1-3 6.2.4(2))")
+            continue
         Ly, Lz, Lu, La = B.boy(i, (a + b) / 2)
         Ly, Lz, Lu, La = el.get("y") or Ly, el.get("z") or Lz, el.get("b") or Lu, el.get("b") or La
         an = (id(k), tut, round(Ly), round(Lz), round(Lu), round(La))

@@ -23,7 +23,9 @@ Bilinmeyen kutu boş bırakılır; program değer uydurmaz ve eksikleri listeler
 - **Kaplama makası yandan tutuyor:** Panel veya sac aşıklara sık vidalıysa işaretlenir. Aşıkların makası yandan itmesini kaplama karşılar. Kaplamanın taşıması gereken kuvvet **Özet** sekmesinde yazar ve üretici değeriyle ayrıca doğrulanmalıdır.
 - **Stud'lu (kompozit) hesap:** Kat döşemesi için kalınlık, hadve, beton sınıfı ve stud ölçüleri girilir. Yalnız iki ucu mafsallı I kirişlere uygulanır. Ölçüler yönetmelik koşullarını sağlamazsa stud'lar hesaba katılmaz ve nedeni kirişin bilgisinde yazar.
   Stud'lar onaylı projede zaten varsa **Stud'lar onaylı projede var, olduğu gibi say** işaretlenir: stud'lar gerçek (kısmi) etkileşimiyle hesaba katılır, tutmayan koşullar listelenir.
-- **Kaplamanın dönme rijitliği:** Kaplamanın tuttuğu C aşıklarda, rüzgâr emmesinde serbest kalan alt başlık için kullanılır (Nm/m/rad). En az 0,66 mm trapez sacda 130 × metredeki vida sayısı alınabilir (TS EN 1993-1-3, 10.1.5.2). Sandviç panelde üretici değeri gerekir. Boş bırakılırsa 0 sayılır ve sonuç güvenli tarafta kalır.
+- **Çatı ve cephe kenarları:** Kenar, köşe ve mahya şeritlerindeki yüksek rüzgâr emmesi kendiliğinden hesaba katılır; ayrıca bir şey girilmez. Şerit genişliği binanın ölçüsünden bulunur.
+- **Z aşık:** Tekla'daki adı `ZZ200-2-20-70` (yükseklik-kalınlık-dudak-genişlik) biçimindeyse ya da ölçüleri kesit alanıyla tutuyorsa tanınır. Sonuç için kaplamanın aşığı tuttuğu işaretlenmelidir.
+- **Kaplamanın dönme rijitliği:** Kaplamanın tuttuğu C ve Z aşıklarda, rüzgâr emmesinde serbest kalan alt başlık için kullanılır (Nm/m/rad). En az 0,66 mm trapez sacda 130 × metredeki vida sayısı alınabilir (TS EN 1993-1-3, 10.1.5.2). Sandviç panelde üretici değeri gerekir. Boş bırakılırsa 0 sayılır ve sonuç güvenli tarafta kalır.
 - **X çaprazlar yalnız çekmeye çalışır:** Lama, çubuk ve ince korniyer çaprazlar için. Ortada kesişen çaprazlarda basınç alan sayılmaz. TBDY 9.7.4.3 bunu yalnız süneklik düzeyi sınırlı çerçevelerde kabul eder. Karşı çaprazı olmayan çapraz iki yönde de çalışır.
 - **Cıvata sınıfı:** Cıvatanın başında yazar (örnek: 8.8). Seçilmezse cıvata kontrolü yapılmaz. Cıvatanın dişsiz gövdesi kesme düzlemini geçiyorsa **Dişler kesme düzleminin dışında** işaretlenir; emin değilseniz boş bırakın.
 - **SS ve S1 (DD-3):** Yalnız kat ötelemesinde kullanılır. Boş bırakılırsa sonuç güvenli tarafta kalır.
@@ -103,11 +105,11 @@ Sağdaki **Claude** sekmesine istediğinizi yazın. Örnek: “Çatıya 75 kg/m�
 - Kiriş ve aşıkların mafsallı uçlarındaki levha ve kaynaklar; guselerin birleştiği kolon gövdesi ve boru cidarının yerel eğilmesi
 - Temel ve ayak donatısı, bağ kirişleri, zemin oturması; I ve kutu dışındaki kolonların ayakları
 - TBDY Bölüm 9'un enkesit, ek ve birleşim detayı kuralları
-- Soğuk şekillendirilmiş Z profillerin kesit kontrolü; C profilde mesnette gövde ezilmesi ve soğuk şekillendirme dayanım artışı
+- Kaplamanın tutmadığı Z aşıklar ve bindirmeli (üst üste geçen) Z aşığın ek yerindeki dayanım artışı; C ve Z profilde mesnette gövde ezilmesi ve soğuk şekillendirme dayanım artışı
 - Sürekli veya rijit uçlu kirişlerde kompozit çalışma, betonun sünmesi ve çatı kaplamasının diyafram etkisi
 - Eğilme etkisindeki başlıkta cıvata deliği kaybı ve çubuk burulması
 - Moment dağılımının olumlu etkisi I dışındaki profillerde (`Cb = 1` alınır)
-- Çatı ve cephe kenar şeritlerindeki yüksek rüzgâr emmesi; kaplamanın kuşakları yandan tutması
+- Kaplama vidaları, saçak altındaki rüzgâr basıncı, parapetin emmeyi azaltması; kaplamanın kuşakları yandan tutması
 - Yalnız çekmeye çalışan çaprazlar, seçenek işaretlenmezse basınçta da çalışır kabul edilir; ilgili çubukta uyarı yazılır. SAP2000 dosyasında çaprazlar her zaman iki yönde çalışır
 
 ## 12. Paylaşma ve SAP2000

@@ -11,6 +11,7 @@ from . import kompozit
 from .cekme import Cekme, birlestir, x_caprazlar
 from .codes import tr
 from .model.kur import KAPLAMA
+from .loads import ruzgar as rz
 from .loads.alan import bolgeler, elemana
 from .solver.cerceve import E_, Oynak, cqc, modelden
 
@@ -176,30 +177,32 @@ def _ruzgar(M, C, B, r, ekle, Y):
     kapali = {b.ad[5:]: b for b in B if b.tur == "cephe" and b.ad[5:] not in acik}
     if len(acik) >= 2:
         Y.varsayim.append("İki veya daha çok cephe açık: TS EN 1991-1-4 bu durumda sundurma/serbest duvar kurallarını (7.3, 7.4) ister, burada kapalı bina katsayıları kullanıldı.")
-    Y.varsayim.append("Çatı ve cephe kenar şeritlerindeki yüksek rüzgâr emmesi (A, F, G bölgeleri) dahil değil; kaplama ve kenar aşıkları için ayrıca bakılmalı.")
+    Y.varsayim.append("Çatı kenar, köşe ve mahya şeritleri ile cephe köşelerindeki yüksek rüzgâr emmesi hesaba katıldı (TS EN 1991-1-4, A, F, G, J bölgeleri). Yüklenen alanı 10 m²'den küçük aşık ve kuşaklarda katsayı standarda göre büyütülür. Parapetin ve arka arkaya çatıların emmeyi azaltması sayılmadı (güvenli taraf). Kaplama vidaları ve saçak altı basıncı dahil değil.")
     bas = None if r["cpe"] else tr.cpe_cati_bastirma(i["egim"])
     if r["cpe"]:
-        Y.varsayim.append("Çatı rüzgâr katsayıları elle girildi; rüzgârın çatıyı bastırdığı durum ayrıca hesaplanmadı.")
+        Y.varsayim.append("Çatı rüzgâr katsayıları elle girildi; rüzgârın çatıyı bastırdığı durum ve çatı kenar şeritleri ayrıca hesaplanmadı.")
     kus = {ad: b.kusak for ad, b in kapali.items() if b.kusak and b.kusak.pay}
     if kus:
         Y.varsayim.append("Cephe rüzgârı kolonlara tam olarak verildi; kuşaklar ayrıca kendi açıklıklarında rüzgârla eğilir. En alt ve en üst kuşağın dış yanındaki kaplama payı sayılmadı; kaplamanın kuşağı yandan tuttuğu da sayılmadı (güvenli taraf).")
     for d, e, s in (("W+X", 0, 1), ("W-X", 0, -1), ("W+Y", 1, 1), ("W-Y", 1, -1)):
         yon = np.zeros(3)
         yon[e] = s
-        D, E, yan = tr.cpe_duvar(i["H"], max(i["boy"][e], 1))
+        D, E, _ = tr.cpe_duvar(i["H"], max(i["boy"][e], 1))
         k = max(1.0, tr.W_ENAZ / (q * (D - E)))              # CYTHYE en az 0.5 kN/m2
         w, wk = 0, 0
         for ad, b in kapali.items():
             c = float(b.yon @ yon)
-            cp = D * k if c < -0.5 else E * k if c > 0.5 else yan
-            f = lambda gp, gg, n, cp=cp: -n * cp * q * gg * 1e-3
-            w = w + elemana(b, C.meta, f)
+            f = lambda gp, gg, n, a=k if abs(c) > 0.5 else 1.0: -n * a * q * gg * 1e-3
+            w = w + elemana(b, C.meta, f, rz.duvar(M, b, yon, i["H"], i["boy"]))
             if ad in kus:
-                wk = wk + elemana(kus[ad], C.meta, f)
+                wk = wk + elemana(kus[ad], C.meta, f, rz.duvar(M, kus[ad], yon, i["H"], i["boy"]))
         duvar = w
+        kat = {b.ad: rz.cati(M, b, yon, i["H"], i["egim"]) for b in B if b.tur == "cati" and not r["cpe"]}
         for b in B:
-            if b.tur == "cati":
+            if b.tur == "cati" and r["cpe"]:
                 w = w + elemana(b, C.meta, lambda gp, gg, n: -n * (cw if n @ yon < -0.01 else cl) * q * gg * 1e-3)
+            elif b.tur == "cati":
+                w = w + elemana(b, C.meta, lambda gp, gg, n: -n * q * gg * 1e-3, kat[b.ad][0])
         ekle(d, w)
         _kusaga(M, C, Y, d, wk)
         c1, c2, par = bas or (0, 0, 0)
@@ -207,7 +210,7 @@ def _ruzgar(M, C, B, r, ekle, Y):
             w = duvar
             for b in B:
                 if b.tur == "cati":                           # 5 dereceden dik catida ruzgara bakan, arka ve paralel yamaclar ayri
-                    w = w + elemana(b, C.meta, lambda gp, gg, n: -n * (c1 if n @ yon < -0.01 else c2 if n @ yon > 0.01 else par) * q * gg * 1e-3)
+                    w = w + elemana(b, C.meta, lambda gp, gg, n: -n * q * gg * 1e-3, kat[b.ad][1])
             ekle(d + "b", w)
             _kusaga(M, C, Y, d + "b", wk)
     if not acik:

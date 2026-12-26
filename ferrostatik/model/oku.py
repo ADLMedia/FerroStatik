@@ -5,6 +5,8 @@ import json
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from ..codes import ince
+
 
 @dataclass
 class Ham:
@@ -44,6 +46,7 @@ def oku(yol) -> Ham:
     h.info["skipped"] = son["skipped"]
     if h.info.get("origin", [0, 0, 0]) != [0, 0, 0] or h.info.get("xaxis", [1, 0, 0]) != [1, 0, 0] or h.info.get("yaxis", [0, 1, 0]) != [0, 1, 0]:
         _global(h)
+    ince.tamamla(h)
     return h
 
 

@@ -135,7 +135,7 @@ class YukPaneli(QScrollArea):
                 c.setChecked(bool(Y["cati"].get("panel")))
                 c.toggled.connect(lambda v: self._yaz(Y["cati"], "panel", v))
                 f.addRow(c)
-                kutu(f, "Kaplamanın dönme rijitliği", Y["cati"], "cd", 1, "Nm/m/rad", "İnce C aşıkta rüzgâr emmesi için, isteğe bağlı. Trapez sac en az 0,66 mm ise: 130 × metredeki vida sayısı (TS EN 1993-1-3, 10.1.5.2). Sandviç panelde üreticiden alın. Boşsa 0 sayılır (güvenli taraf).", 0)
+                kutu(f, "Kaplamanın dönme rijitliği", Y["cati"], "cd", 1, "Nm/m/rad", "İnce C ve Z aşıkta rüzgâr emmesi için, isteğe bağlı. Trapez sac en az 0,66 mm ise: 130 × metredeki vida sayısı (TS EN 1993-1-3, 10.1.5.2). Sandviç panelde üreticiden alın. Boşsa 0 sayılır (güvenli taraf).", 0)
             elif b.tur == "kat":
                 d = Y["kat"].setdefault(b.ad, {"g": None, "q": None, "diyafram": False})
                 f = grup(f"{b.baslik}  ({b.alan:.0f} m²)")

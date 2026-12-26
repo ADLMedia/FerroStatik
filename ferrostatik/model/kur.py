@@ -18,7 +18,7 @@ from .oku import Ham
 DEGIL = re.compile(r"poly|poli|wood|ahsap|timber|beton|concrete|zero|insul|glass|cam|rockwool|eps|pir|pur|^c\d\d", re.I)   # tasiyici celik olmayan malzeme
 ASIK_AD = re.compile(r"a[sş][iı]k|purlin|ku[sş]ak|girt|side ?rail", re.I)
 KAPLAMA = "Kaplama / panel (taşıyıcı değil)"
-CUBUK_TIPI = {"I", "U", "L", "M", "RO", "C", "T", "Z", "RU", "W"}
+CUBUK_TIPI = {"I", "U", "L", "M", "RO", "C", "T", "Z", "ZZ", "RU", "W"}
 
 
 @dataclass
@@ -132,7 +132,7 @@ def _cubuk_mu(h: Ham, r) -> tuple[bool, str]:
 
 def _tur(c: Cubuk, tip: str) -> str:
     z = abs(c.yon[2])
-    if tip in ("C", "Z"):
+    if tip in ("C", "Z", "ZZ"):
         return "asik"
     if z > 0.94:
         return "dikme" if tip in ("M", "RO", "L") else "kolon"
@@ -463,7 +463,7 @@ def _uc_tipi(h: Ham, j: Birlesim, c: Cubuk, k: int, C):
     uc = c.a if k == 0 else c.b
     ids = {c.id}
     kayn = {w["b"] if w["a"] == c.id else w["a"] for w in _kaynak(h).get(c.id, ())}
-    if s.get("type") in ("C", "Z"):
+    if s.get("type") in ("C", "Z", "ZZ"):
         return "mafsal", "Aşık bağlantısı"
     dogrudan = [i for i in kayn if i in C and i in j.cubuklar]
     if c.tur == "kusak":

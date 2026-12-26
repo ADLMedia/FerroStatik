@@ -48,10 +48,10 @@ def enkesit(s: dict):
     """Profil verisinden Enkesit; CYTHYE kapsaminda degilse (None, neden)."""
     tip = s.get("type")
     k = kesit(s)
-    if tip == "C":                                            # tahkik.py bunu ince.py ile kontrol eder
-        return None, "Soğuk şekillendirilmiş C profilin ölçüleri okunamadı"
+    if tip in ("C", "ZZ"):                                            # tahkik.py bunu ince.py ile kontrol eder
+        return None, "Soğuk şekillendirilmiş profilin ölçüleri okunamadı"
     if tip == "Z":
-        return None, "Soğuk şekillendirilmiş Z profil için kontrol yok (TS EN 1993-1-3 gerekir)"
+        return None, "Tekla kesit türünü vermedi; Z aşıksa adı ZZ200-2-20-70 (yükseklik-kalınlık-dudak-genişlik) biçiminde olmalı"
     if tip not in ("I", "U", "M", "RO", "RU", "L"):
         return None, "Bu kesit türü için kontrol yok"
     if min(k.A, k.Iy, k.Iz, k.h, k.b) <= 0 or tip != "RU" and k.tw <= 0:

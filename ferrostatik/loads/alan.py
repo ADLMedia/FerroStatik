@@ -20,6 +20,7 @@ class Bolge:
     yon: np.ndarray | None = None                            # cephe dis normali
     kot: float = 0.0
     pay: dict = field(default_factory=dict)                  # cubuk -> [(s0, s1, plan genislik, gercek genislik, normal)]
+    yan: dict = field(default_factory=dict)                  # cubuk -> [(serit ortasi, dik yon, arti genislik, eksi genislik)], pay ile ayni sirada
     alan: float = 0.0                                        # m2 (plan / cephe alani)
     alan_gercek: float = 0.0
     kusak: Bolge | None = None                               # cephe: kaplamayi tasiyan yatay kusaklar
@@ -129,7 +130,7 @@ def _dagit(M, b: Bolge, adim=400.0):
         P = np.array([[1.0, 0, 0], [0, 1.0, 0]])
     a2, b2 = A @ P.T, B @ P.T
     en = 6000.0 if b.ad.startswith("tavan") else EN_BUYUK[b.tur]
-    b.pay, b.alan, b.alan_gercek = {}, 0.0, 0.0
+    b.pay, b.yan, b.alan, b.alan_gercek = {}, {}, 0.0, 0.0
     d2 = b2 - a2
     L2 = np.linalg.norm(d2, axis=1)
     y2 = d2 / np.maximum(L2, 1e-9)[:, None]
@@ -149,7 +150,7 @@ def _dagit(M, b: Bolge, adim=400.0):
         dik = np.array([-y2[q, 1], y2[q, 0]])
         par = np.abs(y2 @ y2[q]) > 0.9
         par[q] = False
-        liste = []
+        liste, kom = [], []
         for k in range(n):
             t = (k + 0.5) / n
             p = a2[q] + t * d2[q]
@@ -163,6 +164,7 @@ def _dagit(M, b: Bolge, adim=400.0):
             tol = 60.0 / np.maximum(L2, 1)
             ok = par & (s >= -tol) & (s <= 1 + tol) & (np.abs(m) > 60) & (np.abs(m) <= en)
             gp = gg = 0.0
+            en2 = {1: 0.0, -1: 0.0}
             nor = np.zeros(3)
             ust = max((np.asarray(c.yerel, float), np.cross(c.yon, c.yerel)), key=lambda x: abs(x[2]))   # yatik konmus kutuda diger eksen
             ust = ust * (1 if ust[2] >= 0 else -1)           # cubugun kendi yuzey normali
@@ -173,6 +175,7 @@ def _dagit(M, b: Bolge, adim=400.0):
                 j = z[np.argmin(np.abs(m[z]))]
                 v = A[j] + s[j] * (B[j] - A[j]) - p3
                 gp += abs(m[j]) / 2
+                en2[yan] = abs(m[j]) / 2
                 v = v - (v @ c.yon) * c.yon
                 if b.tur == "cephe":
                     gg += abs(m[j]) / 2
@@ -190,14 +193,16 @@ def _dagit(M, b: Bolge, adim=400.0):
                     gp *= pb / boy                           # egimli cubukta plan yuku cubuk boyuna gore
                     gg = gp / max(nor[2], 0.3)
                 liste.append((k * boy, (k + 1) * boy, gp, gg, nor))
+                kom.append((p3, dik @ P, en2[1], en2[-1]))
                 b.alan += gp * (pb if b.tur == "cephe" else boy) / 1e6
                 b.alan_gercek += gg * boy / 1e6
         if liste:
-            b.pay[c.id] = liste
+            b.pay[c.id], b.yan[c.id] = liste, kom
 
 
-def elemana(b: Bolge, meta, f):
-    """f(plan_genislik, gercek_genislik, normal, c_L_orani) -> N/mm vektoru; eleman ortalamasina cevirir. (eleman, 3)"""
+def elemana(b: Bolge, meta, f, kat=None):
+    """f(plan_genislik, gercek_genislik, normal, c_L_orani) -> N/mm vektoru; eleman ortalamasina cevirir. (eleman, 3)
+    kat: {cubuk: serit basina carpan}."""
     out = np.zeros((len(meta), 3))
     yer = defaultdict(list)
     for q, (i, s, t) in enumerate(meta):
@@ -207,8 +212,8 @@ def elemana(b: Bolge, meta, f):
         if not el:
             continue
         alt, ust = min(s for _, s, _ in el), max(t for _, _, t in el)
-        for s0, s1, gp, gg, nor in liste:
-            w = f(gp, gg, nor) * (s1 - s0)
+        for k, (s0, s1, gp, gg, nor) in enumerate(liste):
+            w = f(gp, gg, nor) * (s1 - s0) * (kat[i][k] if kat else 1.0)
             if s1 <= alt or s0 >= ust:                       # cubugun hesap boyu disindaki uc: en yakin elemana
                 q, s, t = (min if s1 <= alt else max)(el, key=lambda e: e[1])
                 out[q] += w / (t - s)

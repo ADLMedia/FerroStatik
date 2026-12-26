@@ -11,7 +11,7 @@ Tekla ──StatikBridge.exe──> model.jsonl ──> model/ ──> loads/ + 
 | `ferrostatik/model/` | Reads the raw model, builds the analytical model, stores decisions and loads, `.fstatik` files. |
 | `ferrostatik/model/profil.py` | Section series, section names typed by the user, estimated utilisation of trial sections. |
 | `ferrostatik/loads/` | Load areas and their distribution to members. |
-| `ferrostatik/codes/` | `tr.py`: wind, seismic and combinations. `celik.py`: section strengths. `ince.py`: cold-formed C sections (EN 1993-1-3). Clause numbers are in the comments. |
+| `ferrostatik/codes/` | `tr.py`: wind, seismic and combinations. `celik.py`: section strengths. `ince.py`: cold-formed C and Z sections (EN 1993-1-3). `loads/ruzgar.py` places the wind zones. Clause numbers are in the comments. |
 | `ferrostatik/solver/` | 3D frame solver, modal analysis, section properties. |
 | `ferrostatik/analiz.py` | Builds load cases and combinations and runs the analysis. |
 | `ferrostatik/cekme.py` | Tension-only X-braces: per-combination iteration without refactorising the stiffness matrix. |

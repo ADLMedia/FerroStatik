@@ -2,6 +2,7 @@
 import re
 import unittest
 from types import SimpleNamespace as NS
+from unittest import mock
 
 import numpy as np
 
@@ -71,21 +72,55 @@ class Ince(unittest.TestCase):
         self.assertAlmostEqual(x[0][0], min(1 / (f + np.sqrt(f * f - 0.75 * lam**2)), 1 / lam**2), 9)
 
 
+class ZKesit(unittest.TestCase):
+    k = ince.kesit(200, 70, 20, 2, 235, z=True)[0]
+
+    def test_kesit(self):
+        """Ayni olculu C ile ayni A, Iy, Weff; Iz tek tek dikdortgenlerden; kh0 = Iyz / 2Iy (Sekil 10.3a)."""
+        c, k = ince.kesit(200, 70, 20, 2, 235)[0], self.k
+        for a in ("A", "Iy", "Weff", "Aeff"):
+            self.assertAlmostEqual(getattr(k, a) / getattr(c, a), 1, 9)
+        B, D, H = 68, 19, 198
+        self.assertAlmostEqual(k.Iz / (2 * 2 * (B**3 / 3 + D * B**2)), 1, 9)
+        self.assertEqual(k.eN, 0)
+        Iyz = 2 * 2 * (B * B / 2 * H / 2 + D * B * (H / 2 - D / 2))
+        s = ince.serbest_baslik(k, 0)
+        self.assertAlmostEqual(s.kh0 / (Iyz / 2 / k.Iy), 1, delta=0.08)    # formul dis olculerle, Iyz orta cizgiyle
+        self.assertAlmostEqual(s.kh, max(abs(s.kh0 - 17.5 / 200), abs(s.kh0 - 52.5 / 200)), 9)
+
+    def test_tekla_adi(self):
+        """Tekla somuna ve panele de "Z" der; yalniz olculeri tutan Z asik taninir."""
+        A = self.k.A
+        x, y, z = (0, 6000), (-69, 69), (0, 200)
+        f = [[[[a, b, c] for a in x for b in y for c in z]]]
+        h = NS(parts={"a": {"p": "Z20020", "f": f, "cl": [[0, 0, 0], [6000, 0, 0]], "ay": [0, 0, 1]}}, secs={
+            "ZZ200-2-20-70": {"type": "Z", "HEIGHT": 200, "WIDTH": 138, "P_CROSS_SECTION_AREA": A}, "Z20020": {"type": "Z", "HEIGHT": 200, "WIDTH": 138, "P_PLATE_THICKNESS": 2, "P_CROSS_SECTION_AREA": A},
+            "NUT_M20": {"type": "Z", "HEIGHT": 30, "WIDTH": 34.6, "P_CROSS_SECTION_AREA": 779}, "PNL_L120-1000-35-2-10": {"type": "Z", "HEIGHT": 120, "WIDTH": 1035, "P_CROSS_SECTION_AREA": 119900},
+            "ZZ200-2-20-90": {"type": "Z", "HEIGHT": 200, "WIDTH": 138, "P_CROSS_SECTION_AREA": A}, "CC200-2-20-70": {"type": "C", "HEIGHT": 200, "WIDTH": 70, "P_PLATE_THICKNESS": 2, "P_CROSS_SECTION_AREA": A}})
+        ince.tamamla(h)
+        self.assertEqual([s["type"] for s in h.secs.values()], ["ZZ", "ZZ", "Z", "Z", "Z", "C"])
+        for p in ("ZZ200-2-20-70", "Z20020", "CC200-2-20-70"):
+            s = h.secs[p]
+            self.assertAlmostEqual(s["WIDTH"], 70, 6)
+            self.assertAlmostEqual(s["P_MOMENT_OF_INERTIA_X"] / self.k.Iy, 1, 9)
+
+
 class Asik(unittest.TestCase):
     """6 m basit C200x80x20x2 asik, tahkik zinciriyle."""
 
-    def oran(self, yon, tutulu, cd=None):
+    def oran(self, yon, tutulu, cd=None, tip="C"):
         eski = Yapay.__init__
 
         def yeni(y, *a, **k):
             eski(y, *a, **k)
-            k_ = ince.kesit(200, 80, 20, 2, 235)[0]
+            k_ = ince.kesit(200, 80, 20, 2, 235, z=tip == "ZZ")[0]
             y.r = [r for r in y.r if r.get("p") != "IPE300" or r["k"] != "sec"]
-            y.r.insert(1, {"k": "sec", "p": "IPE300", "type": "C", "HEIGHT": 200, "WIDTH": 80, "P_PLATE_THICKNESS": 2, "P_CROSS_SECTION_AREA": k_.A,
+            y.r.insert(1, {"k": "sec", "p": "IPE300", "type": tip, "HEIGHT": 200, "WIDTH": 80, "P_PLATE_THICKNESS": 2, "P_CROSS_SECTION_AREA": k_.A,
                            "P_MOMENT_OF_INERTIA_X": k_.Iy, "P_MOMENT_OF_INERTIA_Y": k_.Iz, "P_TORSIONAL_CONSTANT": k_.It})
         Yapay.__init__ = yeni
         try:
-            M, h, s, T = Portal().coz(yon=yon, deger=1.0)
+            with mock.patch.object(ince, "tamamla"):         # profil adi IPE300 kaldigi icin adindan taninamaz
+                M, h, s, T = Portal().coz(yon=yon, deger=1.0)
         finally:
             Yapay.__init__ = eski
         if tutulu:
@@ -103,6 +138,14 @@ class Asik(unittest.TestCase):
         a, b, c = self.oran("-Z", True), self.oran("+Z", True), self.oran("+Z", True, 800.0)
         self.assertEqual(b.neden, "Serbest başlık burkulması")
         self.assertTrue(a.oran < c.oran < b.oran)
+
+    def test_z(self):
+        """Tutulu Z asagi yukte C ile ayni; kaldirmada kh kucuk oldugu icin C'den az zorlanir; tutulmayana sonuc verilmez."""
+        self.assertAlmostEqual(self.oran("-Z", True, tip="ZZ").oran / self.oran("-Z", True).oran, 1, 2)
+        z = self.oran("+Z", True, tip="ZZ")
+        self.assertEqual(z.neden, "Serbest başlık burkulması")
+        self.assertLess(z.oran, self.oran("+Z", True).oran)
+        self.assertIsNone(self.oran("-Z", False, tip="ZZ").oran)
 
 
 def panel(ikinci=True, orta=True):

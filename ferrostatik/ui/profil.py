@@ -33,7 +33,7 @@ class ProfilSec(QDialog):
         self.kap.currentIndexChanged.connect(self._doldur)
         f.addRow("Değişecek", self.kap)
         self.yazi = QLineEdit()
-        self.yazi.setPlaceholderText({"C": "Örnek: C200x80x20x2.5 (yükseklik x genişlik x dudak x kalınlık)", "M": "Örnek: P100*100*5", "L": "Örnek: L80*80*8", "U": "Örnek: UPN160", "RO": "Örnek: PD60*4", "RU": "Örnek: D24"}.get(self.eski["type"], "Örnek: HEA260"))
+        self.yazi.setPlaceholderText({"C": "Örnek: C200x80x20x2.5 (yükseklik x genişlik x dudak x kalınlık)", "ZZ": "Örnek: Z200x70x20x2 (yükseklik x genişlik x dudak x kalınlık)", "M": "Örnek: P100*100*5", "L": "Örnek: L80*80*8", "U": "Örnek: UPN160", "RO": "Örnek: PD60*4", "RU": "Örnek: D24"}.get(self.eski["type"], "Örnek: HEA260"))
         self.yazi.textEdited.connect(self._yazildi)
         f.addRow("Listede yoksa yazın", self.yazi)
         v.addLayout(f)

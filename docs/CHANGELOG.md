@@ -7,6 +7,9 @@ Bu dosya **FerroStatik** projesindeki önemli değişiklikleri [Keep a Changelog
 ### Eklenenler (Added)
 - **Analiz et düğmesi** üst araç çubuğunda ve her zaman görünür (F5). Eksik bilgi varsa hangisi olduğu yazılır.
 - **Claude sohbeti:** Yükler yazıyla girilebilir, analiz çalıştırılabilir ve sonuçlar sorulabilir. Yük değişikliği ekranda onaylanmadan uygulanmaz. Claude aboneliği (kurulu Claude Code) veya API anahtarı kullanılır; program sohbetsiz de çalışır.
+- **Rüzgârda kenar şeritleri:** Çatının kenar, köşe ve mahya şeritleri ile cephe köşelerindeki yüksek emme, etki genişliği boyunca bölge bölge hesaplanır (TS EN 1991-1-4 Çizelge 7.1–7.4). Tek eğimli çatı ve mahyaya paralel rüzgâr kendi çizelgesini kullanır; küçük yüklenen alanda katsayı büyütülür.
+- **Z aşık kontrolü:** Kaplamanın tuttuğu dudaklı Z profiller TS EN 1993-1-3 10.1 ile hesaplanır ve 3B görünümde çizilir. Profil denemede `Z200x70x20x2` yazılabilir.
+- **İnce C profilin ataleti:** Tekla vermediğinde dudak dahil kesitten hesaplanır; sehimler buna göre değişir.
 - **Guse levhası kontrolü:** Çapraz, boru, köşebent ve U profil uçlarında levha, çubuk ucu ve kaynaklar hesaplanır (ÇYTHYE 7.1.3, 13.2, 13.4; TBDY 9.7.5). Bir parçaya değen ama modelde kaynağı olmayan guse kenarları bildirilir.
 - **Kolon ayağı kontrolü:** Taban plakası, ankraj ve beton (ÇYTHYE 13.7–13.8, TS EN 1992-4) iki yönlü momentle hesaplanır; deprem D ile büyütülür. Zemin bilgisi girilirse gereken kare temel boyutu bulunur. Levha eğilmesi SCI P398 Örnek E.1 ile sınandı.
 - **Alın levhası kontrolü:** Moment aktaran cıvatalı uçlarda cıvata, levha, kolon başlığı ve gövdesi, başlık kaynağı hesaplanır (TS EN 1993-1-8 T parçası, ÇYTHYE Bölüm 13). Çekme bölgesi SCI P398 Örnek C.1 ile sınandı.

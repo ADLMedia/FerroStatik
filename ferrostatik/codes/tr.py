@@ -66,7 +66,7 @@ def cpe_duvar(h, d):
 
 
 def cpe_cati(egim):
-    """(ruzgar alan yamac H, arka yamac I), emme - Cizelge 7.4a, teta=0. Kenar seritleri (F, G) ayri verilmez."""
+    """(ruzgar alan yamac H, arka yamac I), emme - Cizelge 7.4a, teta=0. Ozet icin; yukler cpe_cati_bolge ile kurulur."""
     if egim < 5:                                              # duz cati, Cizelge 7.2: H butun catida (guvenli taraf)
         return -0.7, -0.7
     return float(np.interp(egim, (5, 15, 30), (-0.6, -0.3, -0.2))), float(np.interp(egim, (5, 15), (-0.6, -0.4)))
@@ -77,6 +77,45 @@ def cpe_cati_bastirma(egim):
     if egim < 5:
         return 0.2, 0.2, 0.2
     return float(np.interp(egim, (5, 15, 30, 45, 60), (0.0, 0.2, 0.4, 0.6, 0.7))), float(np.interp(egim, (5, 15), (0.2, 0.0))), 0.0
+
+
+def alana_gore(c10, c1, A):
+    """7.2.1 Sekil 7.2: yuklenen alan A (m2) 1 ile 10 arasindaysa logaritmik ara deger."""
+    return c1 - (c1 - c10) * np.log10(np.clip(A, 1, 10))
+
+
+def cpe_duvar_bolge(bolge, h_d, A):
+    """Cizelge 7.1."""
+    t = {"A": ((-1.2,) * 3, (-1.4,) * 3), "B": ((-0.8,) * 3, (-1.1,) * 3), "D": ((0.7, 0.8, 0.8), (1.0,) * 3), "E": ((-0.3, -0.5, -0.7),) * 2}[bolge]
+    return alana_gore(*(float(np.interp(h_d, (0.25, 1, 5), v)) for v in t), A)
+
+
+_A3, _A4, _A5 = (5, 15, 30), (5, 15, 30, 45), (5, 15, 30, 45, 60)
+# (yuzey, bolge): (acilar, cpe,10, cpe,1), yalniz emme. on/arka: ruzgar alan ve arka yamac (Cizelge 7.4a), yan: mahyaya paralel ruzgar (7.4b), tek180/tek90: tek egimli (7.3a, b)
+_CATI = {
+    ("on", "F"): (_A3, (-1.7, -0.9, -0.5), (-2.5, -2.0, -1.5)), ("on", "G"): (_A3, (-1.2, -0.8, -0.5), (-2.0, -1.5, -1.5)), ("on", "H"): (_A3, (-0.6, -0.3, -0.2), (-1.2, -0.3, -0.2)),
+    ("arka", "I"): (_A3, (-0.6, -0.4, -0.4), (-0.6, -0.4, -0.4)), ("arka", "J"): (_A3, (-0.6, -1.0, -0.5), (-0.6, -1.5, -0.5)),
+    ("yan", "F"): (_A5, (-1.6, -1.3, -1.1, -1.1, -1.1), (-2.2, -2.0, -1.5, -1.5, -1.5)), ("yan", "G"): (_A5, (-1.3, -1.3, -1.4, -1.4, -1.2), (-2.0,) * 5),
+    ("yan", "H"): (_A5, (-0.7, -0.6, -0.8, -0.9, -0.8), (-1.2, -1.2, -1.2, -1.2, -1.0)), ("yan", "I"): (_A5, (-0.6, -0.5, -0.5, -0.5, -0.5), (-0.6, -0.5, -0.5, -0.5, -0.5)),
+    ("tek180", "F"): (_A4, (-2.3, -2.5, -1.1, -0.6), (-2.5, -2.8, -2.3, -1.3)), ("tek180", "G"): (_A4, (-1.3, -1.3, -0.8, -0.5), (-2.0, -2.0, -1.5, -0.5)), ("tek180", "H"): (_A4, (-0.8, -0.9, -0.8, -0.7), (-1.2, -1.2, -0.8, -0.7)),
+    ("tek90", "F"): (_A5, (-2.1, -2.4, -2.1, -1.5, -1.2), (-2.6, -2.9, -2.9, -2.4, -2.0)), ("tek90", "G"): (_A5, (-1.8, -1.9, -1.5, -1.4, -1.2), (-2.0, -2.5, -2.0, -2.0, -2.0)),   # F: ust kose (buyuk olan)
+    ("tek90", "H"): (_A5, (-0.6, -0.8, -1.0, -1.0, -1.0), (-1.2, -1.2, -1.3, -1.3, -1.3)), ("tek90", "I"): (_A5, (-0.5, -0.7, -0.8, -0.9, -0.7), (-0.5, -1.2, -1.2, -1.2, -1.2)),
+    ("duz", "F"): ((0,), (-1.8,), (-2.5,)), ("duz", "G"): ((0,), (-1.2,), (-2.0,)), ("duz", "H"): ((0,), (-0.7,), (-1.2,)),   # Cizelge 7.2 keskin kenarli; I yerine H (guvenli taraf)
+}
+
+
+def cpe_cati_bolge(yuzey, bolge, egim):
+    """(cpe,10, cpe,1)"""
+    a, c10, c1 = _CATI[yuzey, bolge]
+    return float(np.interp(egim, a, c10)), float(np.interp(egim, a, c1))
+
+
+def cpe_bastirma_bolge(yuzey, bolge, egim):
+    """Catiyi asagi bastiran durum; on yamacin F ve G seritlerinde 15 dereceden sonra H'den buyuktur (Cizelge 7.4a)."""
+    on, arka, yan = cpe_cati_bastirma(egim)
+    if yuzey == "on":
+        return float(np.interp(egim, (5, 15, 30), (0.0, 0.2, 0.7))) if bolge in "FG" else on
+    return on if yuzey == "duz" else arka if yuzey == "arka" else 0.0
 
 
 CPI = (0.2, -0.3)                                             # 7.2.9(6) Not 2

@@ -39,7 +39,7 @@ def coz(ad, h=None):
     """Profil adi -> kesit verisi (Tekla'dan gelenle ayni alanlar) ya da None. Modeldeki profil varsa onun degerleri kullanilir."""
     ad = ad.strip()
     if h is not None:
-        k = next((k for k, s in h.secs.items() if k.upper() == ad.upper() and s.get("type") in ("I", "U", "L", "M", "RO", "RU", "C") and s.get("P_CROSS_SECTION_AREA")), None)
+        k = next((k for k, s in h.secs.items() if k.upper() == ad.upper() and s.get("type") in ("I", "U", "L", "M", "RO", "RU", "C", "ZZ") and s.get("P_CROSS_SECTION_AREA")), None)
         if k:
             return {**h.secs[k], "p": k}
     a = ad.upper().replace(" ", "").replace("×", "X").replace("*", "X")
@@ -55,11 +55,12 @@ def coz(ad, h=None):
             return None
         return _tam("UPN" + m[1], {"type": "U", "HEIGHT": int(m[1]), "WIDTH": q[0], "P_WEB_THICKNESS": q[1], "P_FLANGE_THICKNESS": q[2], "P_CROSS_SECTION_AREA": q[3] * 1e2, "P_MOMENT_OF_INERTIA_X": q[4] * 1e4, "P_MOMENT_OF_INERTIA_Y": q[5] * 1e4})
     sayi = lambda m, *k: [float(m[i].replace(",", ".")) for i in k]
-    m, n = re.fullmatch(rf"CC?{_S}-{_S}-{_S}-{_S}", a), re.fullmatch(rf"CC?{_S}X{_S}X{_S}X{_S}", a)
+    m, n = re.fullmatch(rf"(?:CC?|ZZ?){_S}-{_S}-{_S}-{_S}", a), re.fullmatch(rf"(?:CC?|ZZ?){_S}X{_S}X{_S}X{_S}", a)
     if m or n:                                               # Tekla: yukseklik-kalinlik-dudak-genislik; elle: yukseklik x genislik x dudak x kalinlik
         H, b, c, t = sayi(m, 1, 4, 3, 2) if m else sayi(n, 1, 2, 3, 4)
-        k, _ = ince.kesit(H, b, c, t, 235.0)
-        return k and {"k": "sec", "p": f"CC{_yaz(H)}-{_yaz(t)}-{_yaz(c)}-{_yaz(b)}", "type": "C", "HEIGHT": H, "WIDTH": b, "P_PLATE_THICKNESS": t, "P_CROSS_SECTION_AREA": float(k.A), "P_MOMENT_OF_INERTIA_X": float(k.Iy),
+        z = a[0] == "Z"
+        k, _ = ince.kesit(H, b, c, t, 235.0, z=z)
+        return k and {"k": "sec", "p": f"{'ZZ' if z else 'CC'}{_yaz(H)}-{_yaz(t)}-{_yaz(c)}-{_yaz(b)}", "type": "ZZ" if z else "C", "HEIGHT": H, "WIDTH": b, "P_PLATE_THICKNESS": t, "P_CROSS_SECTION_AREA": float(k.A), "P_MOMENT_OF_INERTIA_X": float(k.Iy),
                       "P_MOMENT_OF_INERTIA_Y": float(k.Iz), "P_TORSIONAL_CONSTANT": float(k.It), "P_PLASTIC_MODULUS_X": float(k.Wy), "P_PLASTIC_MODULUS_Y": float(k.Wz)}
     if m := re.fullmatch(rf"(P|CFRHS|CFSHS|RHS|SHS|KUTU){_S}X{_S}(?:X{_S})?", a):
         H, b, t = sayi(m, 2, 3, 4) if m[4] else sayi(m, 2, 2, 3)
@@ -101,10 +102,10 @@ def adaylar(s, h):
         L = [f"{on}{a}*{a}*{k}" for a, k in KUTU]
     elif t == "L" and ad.startswith("L"):
         L = [f"L{a}*{a}*{k}" for a, k in KORNIYER]
-    elif t == "C":
+    elif t in ("C", "ZZ"):
         H, b, k = s["HEIGHT"], s["WIDTH"], s["P_PLATE_THICKNESS"]
         c = round(ince.dudak(H, b, k, kesit(s).A), 1)
-        L = [f"CC{_yaz(a)}-{_yaz(q)}-{_yaz(d)}-{_yaz(e)}" for a in sorted({H, 160, 180, 200, 220, 250, 300}) for q in sorted({k, 1.5, 2, 2.5, 3}) for d, e in ((c, b), (c + 5, b + 20))]
+        L = [f"{'ZZ' if t == 'ZZ' else 'CC'}{_yaz(a)}-{_yaz(q)}-{_yaz(d)}-{_yaz(e)}" for a in sorted({H, 160, 180, 200, 220, 250, 300}) for q in sorted({k, 1.5, 2, 2.5, 3}) for d, e in ((c, b), (c + 5, b + 20))]
     else:
         L = []
     v = {q["p"]: q for q in (coz(a, h) for a in [s["p"], *L]) if q and q["type"] == t}
@@ -116,13 +117,15 @@ def _doluluk(s, c, x, cd):
     """Belirleyen ic kuvvetlerle sade etkilesim; yalniz iki profili oranlamak icin."""
     Ly, Lz, Lb = x.boy
     N, My, Mz = abs(x.N) * 1e3, x.My * 1e6, x.Mz * 1e6
-    if s["type"] == "C":
+    if s["type"] in ("C", "ZZ"):
         t = s["P_PLATE_THICKNESS"]
         Fy = celik.akma(c.malzeme, t)
-        k = Fy and ince.kesit(s["HEIGHT"], s["WIDTH"], max(ince.dudak(s["HEIGHT"], s["WIDTH"], t, s["P_CROSS_SECTION_AREA"]), 0.0), t, Fy)[0]
+        k = Fy and ince.kesit(s["HEIGHT"], s["WIDTH"], max(ince.dudak(s["HEIGHT"], s["WIDTH"], t, s["P_CROSS_SECTION_AREA"]), 0.0), t, Fy, z=s["type"] == "ZZ")[0]
         if not k:
             return None
         M = ince.FI * Fy * k.Weff
+        if Lz > 1 and k.z:
+            return None
         if Lz > 1:
             return N / ince.basinc(k, Ly, Lz, max(Lb, 1.0)) + My / ince.egilme_serbest(k, max(Lb, 1.0), True) + Mz / (ince.FI * Fy * k.Wz)
         if x.neden.startswith("Serbest"):
