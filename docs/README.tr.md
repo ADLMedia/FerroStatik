@@ -63,6 +63,7 @@ Sonraki açılışlarda `FerroStatik.bat` yeterlidir. Tekla modeliniz açıkken 
 | **Cıvata** | Mafsallı uçlarda, seçilen cıvata sınıfıyla kesme, delik ezilmesi, çekme ve delikli kesitte kopma. |
 | **Yük yardımcıları** | Asma katın taşıyabileceği en büyük hareketli yükü bulur; SS ve S1 değerlerini koordinatla AFAD sitesinden veya indirilen PDF rapordan alır. |
 | **Rapor** | 3B görüntü, yükler, sonuçlar ve kabullerle PDF rapor; Excel için `.csv` tablolar. |
+| **Levha ağı** | Seçilen alın levhası, guse veya taban plakası için temaslı, elastoplastik sonlu eleman çözümü; formül sonucunun yanında verilir. |
 | **SAP2000 aktarımı** | Geometri, kesit, mafsal, statik yük, deprem spektrumu ve birleşimleri içeren `.s2k` dosyası. |
 
 ---

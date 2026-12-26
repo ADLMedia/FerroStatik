@@ -28,6 +28,7 @@ from ..tekla import servis
 from ..sehim import sehimler
 from ..taban import tabanlar
 from ..tahkik import tahkik
+from .ag import AgPencere
 from .hesap import Kutu, SonucPaneli, YukPaneli, oklar, sekil_cizgi, yaz
 from .profil import ProfilSec
 from .sahne import RENK, Sahne, bicim
@@ -210,6 +211,11 @@ class Pencere(QMainWindow):
         self.profil_dugme.clicked.connect(lambda: self.profil_degis(self.secili))
         self.profil_dugme.hide()
         y.addWidget(self.profil_dugme)
+        self.ag_dugme = QPushButton("Levha ağıyla çöz…")
+        self.ag_dugme.setToolTip("Bu çubuğun alın levhası, gusesi ya da taban plakası sonlu elemanla çözülür ve formül sonucuyla karşılaştırılır.")
+        self.ag_dugme.clicked.connect(lambda: self.levha_agi(self.secili))
+        self.ag_dugme.hide()
+        y.addWidget(self.ag_dugme)
         self.yuk_ekle = QPushButton("Yük ekle")
         self.yuk_ekle.clicked.connect(lambda: self.yukler.ekle(self.secili))
         self.yuk_ekle.hide()
@@ -446,6 +452,7 @@ class Pencere(QMainWindow):
         self.form.hide()
         self.yuk_ekle.hide()
         self.profil_dugme.hide()
+        self.ag_dugme.hide()
         if not i:
             self.bilgi.setText("Bir parçaya tıklayın.")
             return
@@ -462,6 +469,7 @@ class Pencere(QMainWindow):
         self.form.show()
         self.yuk_ekle.show()
         self.profil_dugme.show()
+        self.ag_dugme.setVisible(bool(self._aglar(i)))
         for k in (0, 1):
             q = self.uc[k]
             q.clear()
@@ -509,6 +517,24 @@ class Pencere(QMainWindow):
         self._yenile(i)
         if not an.eksikler(p.yukler, p.bolgeler):
             self.analiz()
+
+    def _aglar(self, i):
+        """Cubugun levha agiyla cozulebilen birlesimleri: [(ad, girdi)]."""
+        s = self.sonuclar
+        if self.sonuc is None:
+            return []
+        return ([(f"Alın levhası, {q.uc + 1}. uç ({q.levha}, {q.civata})", q.ag) for q in s.bir if q.cubuk == i and q.ag] + [(f"Guse, {q.uc + 1}. uç ({q.levha})", q.ag) for q in s.bag if q.cubuk == i and q.ag]
+                + [(f"Taban plakası ({q.levha}, {q.ankraj})", q.ag) for q in s.tab if q.cubuk == i and q.ag])
+
+    def levha_agi(self, i):
+        L = self._aglar(i)
+        if not L:
+            return
+        if self._isler:
+            self.statusBar().showMessage("Önce süren işlem bitsin, sonra yeniden deneyin.", 6000)
+            return
+        c = self.proje.model.cubuklar[i]
+        AgPencere(self, f"{c.ad or 'Adsız'} {c.profil}", L, self.calis).exec()
 
     def boy_degis(self, k, v):
         i, p, s = self.secili, self.proje, self.sonuc

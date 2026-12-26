@@ -37,6 +37,7 @@ class Baglanti:
     dayanim: float                                           # kN
     notlar: list = field(default_factory=list)
     yer: tuple = ()
+    ag: dict | None = None                                   # levha agi (ag.py) icin olculer ve kuvvet
     kenar: tuple = ()                                        # kaynaksiz degen kenar: (parca, simdiki kaynak orani, kaynaklanirsa)
 
 
@@ -532,9 +533,16 @@ def _bir(M, h, s, c, k, e, B, N, eN, capraz, lam=0.0):
     if kk:
         n_, v_, m_ = (Nm * q for q in kk)
         R.append((np.where((n_**2 + v_**4 + m_) > 1, np.maximum(np.maximum(n_, v_) + m_, 1.0), np.maximum(np.maximum(n_, v_), n_**2 + v_**4 + m_)), "Guse levhasının mesnet kenarı", Nm))
+    it, ic_ = int(Nt.argmax()), int(Nc.argmax())
+    tasi = [(b0 and p1.iki(np.array([q for b in b0 for q in b["pos"]], float)), max((b["d"] for b in b0), default=0.0)) if b0 else ([(xm, float(p1.p[:, 0].max()), y) for y in (ylo, yhi)], 0.0)]
+    if p2:
+        tasi.append((p1.iki(np.array([q for b in b1 for q in b["pos"]], float)), max(b["d"] for b in b1)))
+    ag_ = {"tur": "guse", "Nt": float(Nt[it]), "Nc": float(Nc[ic_]), "yuk": s.birlesim[it if Nt[it] >= Nc[ic_] else ic_][0], "bindirme": bool(p2),
+           "levha": [{"ad": p.r["p"].split("*")[0], "p": p.p, "t": p.t, "fy": p.Fy, "yuk": tasi[k_], "mesnet": [q[:2] for q in T] if k_ == len(tasi) - 1 else tasi[1]} for k_, p in enumerate((p1, p2) if p2 else (p1,))],
+           "formul": float(max((r[0].max() for r in R if ("Guse" in r[1] or "evhanın" in r[1]) and not (p2 and "burkulma" in r[1])), default=0.0))}
     Z = np.stack([r[0] for r in R])
     t, b = np.unravel_index(int(Z.argmax()), Z.shape)
     oran, F = float(Z[t, b]), float(R[t][2][b])
     ad = lambda p: p.r["p"].split("*")[0]
     return Baglanti(c.id, k, ad(p1) + (" + " + ad(p2) if p2 else ""), tip, oran, R[t][1], s.birlesim[b][0] + (" (E×D)" if s.birlesim[b][2] and s.deprem else ""),
-                    (F if Nt[b] >= Nc[b] and "burkulma" not in R[t][1] else -F) / 1e3, F / max(oran, 1e-9) / 1e3, notlar, tuple(o)), (guse, T, float((c.a - guse.o) @ guse.y), d, Nt, Nc, eN)
+                    (F if Nt[b] >= Nc[b] and "burkulma" not in R[t][1] else -F) / 1e3, F / max(oran, 1e-9) / 1e3, notlar, tuple(o), ag_), (guse, T, float((c.a - guse.o) @ guse.y), d, Nt, Nc, eN)

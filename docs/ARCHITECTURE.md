@@ -12,7 +12,8 @@ Tekla ──StatikBridge.exe──> model.jsonl ──> model/ ──> loads/ + 
 | `ferrostatik/model/profil.py` | Section series, section names typed by the user, estimated utilisation of trial sections. |
 | `ferrostatik/loads/` | Load areas and their distribution to members. |
 | `ferrostatik/codes/` | `tr.py`: wind, seismic and combinations. `celik.py`: section strengths. `ince.py`: cold-formed C and Z sections (EN 1993-1-3). `loads/ruzgar.py` places the wind zones. Clause numbers are in the comments. |
-| `ferrostatik/solver/` | 3D frame solver, modal analysis, section properties. |
+| `ferrostatik/solver/` | 3D frame solver, modal analysis, section properties. `levha.py`: DKT and six-node triangles, von Mises plasticity, one-way springs, plate buckling. |
+| `ferrostatik/ag.py`, `ui/ag.py` | Plate mesh of one selected joint, built from the geometry found by the formula checks. |
 | `ferrostatik/analiz.py` | Builds load cases and combinations and runs the analysis. |
 | `ferrostatik/cekme.py` | Tension-only X-braces: per-combination iteration without refactorising the stiffness matrix. |
 | `ferrostatik/tahkik.py` | Buckling lengths and member checks. |
@@ -40,5 +41,6 @@ Tekla ──StatikBridge.exe──> model.jsonl ──> model/ ──> loads/ + 
 ## Verification
 - Closed-form examples and published section values in `tests/`.
 - Effective section properties of a cold-formed C section agree with a published worked example (University of Liège) within 0.3 %.
+- Plate elements are tested against closed-form plate deflections, plastic limit loads and buckling loads; joint meshes against hand-calculated limit cases (`tests/test_levha.py`, `tests/test_ag.py`).
 - Static results of a 3,061-element model were compared with SAP2000 26: member forces and displacements matched.
 - On the same model, modal periods and base shear were reproduced with a full eigenvalue solution, and the strength checks of 151 I-section members with a separately written check using tabulated section properties.

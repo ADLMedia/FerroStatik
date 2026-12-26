@@ -39,6 +39,7 @@ class Birlesim:
     notlar: list = field(default_factory=list)
     yer: tuple = ()
     kolon: tuple = ()                                        # TBDY 9.3.4.3: (tcf, bbf, tbf, Fyb, Fyc, sureklilik levhasi kalinligi; yoksa 0, tek yandaysa -1)
+    ag: dict | None = None                                   # levha agi (ag.py) icin olculer ve belirleyen kuvvet
 
 
 def _kaynak(h):
@@ -290,7 +291,7 @@ def _bir(M, h, s, i, k, L, q, Ed, w_, Fub, sinif, dis_disarida):
     frv = V / (nb * Ab)
     azal = np.clip(1.3 - frv / (0.75 * Fnv), 0.3, 1.0)       # Denk. 13.13: kesmeyle birlikte cekme
     en = [(float((V / nb / ez).max()), "Alın levhasında ezilme", int((V / nb / ez).argmax()), 0.0, 0.0), (float((frv / (0.75 * Fnv)).max()), "Cıvata kesmesi", int(frv.argmax()), 0.0, 0.0)]
-    pn = None
+    pn, ag = None, None
     for yon in (1, -1):                                      # +1: cekme ustte (negatif moment)
         Mt = np.maximum(-yon * My + eM, 0.0)
         zz = [yon * v for v in (zs if yon > 0 else zs[::-1])]
@@ -341,6 +342,10 @@ def _bir(M, h, s, i, k, L, q, Ed, w_, Fub, sinif, dis_disarida):
         yer, mod = ("Alın levhası", "Kolon başlığı")[S[g][1]], S[g][2]
         ad = "Cıvata çekmesi" if mod == 3 else ("Kiriş gövdesi çekmede" if S[g][1] == 0 else "Kolon gövdesi çekmede") if mod == 4 else f"{yer} {NEDEN[mod]}"
         b_ = int(r.argmax())
+        if ag is None or r[b_] > ag["formul"]:
+            ag = {"tur": "alin", "formul": float(r[b_]), "yuk": s.birlesim[b_][0], "yon": yon, "tp": tp, "fyp": Fyp, "lv": (float(P0[1]), float(P0[2]), float(P1[1]), float(P1[2])), "zs": list(zs), "w": w, "d": d,
+                  "Ft": 0.75 * Fnt * Ab * float(azal[b_]), "bas": [(v[0], v[1], v[2], kp(v[4])) for v in B], "gov": list(G), "sw": sw, "M": float(Mt[b_]), "N": float(Nt[b_] + eN[b_]),
+                  "kolon": kol and {"tf": k2.tf, "b": k2.b, "tw": k2.tw, "r": e2.r, "fy": Fy2, "eng": kol[2], "uc": kol[3]}}
         en.append((float(r[b_]), ad, b_, float(Mt[b_]), MR))
         zort = MR / T
         Fc = np.maximum(Mc / zort - (Nt + eN), 0)            # basinc basligindaki kuvvet
@@ -383,7 +388,7 @@ def _bir(M, h, s, i, k, L, q, Ed, w_, Fub, sinif, dis_disarida):
         yakin = [[v for v in kol[2] if abs(v[0] - q[0]) < q[1] / 2 + v[1] / 2 + 25] for q in dis]
         ber = [max((v[1] for v in L_ if min(v[2], v[3]) > 0), default=-1.0 if L_ else 0.0) for L_ in yakin]
         sur = (kol[1].k.tf, max(q[2] for q in dis), max(q[1] for q in dis), Fy, celik.akma(kol[0].malzeme, kol[1].k.tf) or 235.0, min(ber))
-    return Birlesim(i, k, i2, f"{kp_.split('*')[0]}", f"{nb}M{d:.0f}", oran, neden, s.birlesim[b_][0], M_ / 1e6, Md / 1e6, float(V[b_]) / 1e3, float(Nt[b_]) / 1e3, Mp / 1e6, list(dict.fromkeys(notlar)), tuple(o), sur), pn
+    return Birlesim(i, k, i2, f"{kp_.split('*')[0]}", f"{nb}M{d:.0f}", oran, neden, s.birlesim[b_][0], M_ / 1e6, Md / 1e6, float(V[b_]) / 1e3, float(Nt[b_]) / 1e3, Mp / 1e6, list(dict.fromkeys(notlar)), tuple(o), sur, ag), pn
 
 
 def _plastik(bas, gv, e, Fy):

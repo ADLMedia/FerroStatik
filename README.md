@@ -79,6 +79,7 @@ flowchart LR
 | **Report** | PDF report with 3D image, loads, results and assumptions; result tables as `.csv` for Excel. |
 | **3D view** | Solid and analytical model, utilisation colours, deformed shapes, mode shapes, load arrows. |
 | **Project file (`.fstatik`)** | Model, decisions and loads in one file. Opens on a PC without Tekla. Contains no computer paths. |
+| **Plate mesh** | Elastic-plastic finite element solution of a selected end plate, gusset or base plate with contact, bolts and mesh check, next to the formula result. |
 | **SAP2000 export** | `.s2k` file with geometry, sections, releases, static loads, response spectrum and combinations for independent verification. |
 
 ---

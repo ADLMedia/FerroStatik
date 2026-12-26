@@ -42,6 +42,7 @@ class Taban:
     temel: float | None = None                               # m, gereken kare temel
     zimba: float | None = None
     notlar: list = field(default_factory=list)
+    ag: dict | None = None                                   # levha agi (ag.py) icin olculer ve belirleyen kuvvet
 
 
 def bos():
@@ -297,7 +298,7 @@ def _bir(M, h, s, y, c, n, j, q, g, onbellek):
     dep = np.array([bool(e) for *_, e in s.birlesim])
     V = np.hypot(np.abs(F[0]) + Fd[0], np.abs(F[1]) + Fd[1])
     en = (0.0, "", 0, 0.0, 0.0)
-    olagan = 0.0
+    olagan, ag = 0.0, None
     if s.deprem:                                             # TBDY 9.12.4 (b)(1): kolonun akma momentinden buyugu gerekmez
         k_, Fy = g["e"].k, celik.akma(c.malzeme, g["e"].k.tf) or 235.0
         Ry = 1.4 if Fy <= 235 else 1.3 if Fy <= 275 else 1.25
@@ -317,6 +318,9 @@ def _bir(M, h, s, y, c, n, j, q, g, onbellek):
             r, pay = S.oran(n_[k], mx[k], my[k], u)
             olagan = max(olagan, float(S.oran(N[k] + a * Ne[k], Mm[0][k] + b * Me[0][k], Mm[1][k] + e * Me[1][k], u)[0].max()))
             i = int(r.argmax())
+            if np.isfinite(r[i]) and (ag is None or r[i] > ag["formul"]):
+                ag = {"tur": "taban", "formul": float(r[i]), "yuk": s.birlesim[int(k[i])][0], "t": t, "fy": Fyp, "lv": tuple(map(float, lv)), "D": g["D"], "Ank": Ank, "d": d, "Ft": min(Tc, Ts) * u, "fcd": fcd, "fck": fck,
+                      "hef": g["hef"] or 15 * d, "N": float(n_[k[i]]), "Mx": float(mx[k[i]]), "My": float(my[k[i]])}
             if r[i] > en[0]:
                 ad = "Beton ve levha basınçta" if pay[i] < 0.5 else ("Ankraj çubuğu çekmede" if Tc <= min(Tl.min(), Ts) else "Taban plakası ankrajda eğiliyor" if Tl.min() <= Ts else "Ankraj betondan sıyrılıyor")
                 en = (float(r[i]), ad, int(k[i]), float(np.hypot(mx[k[i]], my[k[i]])), float(n_[k[i]]))
@@ -363,7 +367,7 @@ def _bir(M, h, s, y, c, n, j, q, g, onbellek):
         k = min((Ank[:, 0] - ken[0]).min(), (Ank[:, 1] - ken[1]).min(), (ken[2] - Ank[:, 0]).min(), (ken[3] - Ank[:, 1]).min())
         if k < 6 * d - 1:
             notlar.append(f"ÇYTHYE 13.8: ankraj beton kenarından en az 6d = {6 * d:.0f} mm uzak olmalı; burada {k:.0f} mm.")
-    T_ = Taban(c.id, f"PL{t:.0f}*{lv[2] - lv[0]:.0f}*{lv[3] - lv[1]:.0f}", f"{len(Ank)}M{d:.0f}", en[0], en[1], s.birlesim[en[2]][0], en[4] / 1e3, en[3] / 1e6, float(V[en[2]]) / 1e3, float(Tt.max()) / 1e3, koni, As, bn, max(olagan, 0.0) if en[1] != "Ankraj kesmesi" else 0.0, notlar=notlar)
+    T_ = Taban(c.id, f"PL{t:.0f}*{lv[2] - lv[0]:.0f}*{lv[3] - lv[1]:.0f}", f"{len(Ank)}M{d:.0f}", en[0], en[1], s.birlesim[en[2]][0], en[4] / 1e3, en[3] / 1e6, float(V[en[2]]) / 1e3, float(Tt.max()) / 1e3, koni, As, bn, max(olagan, 0.0) if en[1] != "Ankraj kesmesi" else 0.0, notlar=notlar, ag=ag)
     if y["qt"] and y["t"] and y["derin"]:
         T_.temel, T_.zimba = _temel(s, y, g, N, F, Mm, Ne, Fe, Me, fck)
     return T_
