@@ -390,7 +390,7 @@ class SonucPaneli(QWidget):
         self.kesit = _tablo(["Parça", "Profil", "Doluluk", "Belirleyen", "Birleşim", "Narinlik λ", "Eksenel kN", "My kNm", "Mz kNm", "Adet"])
         self.sekme.addTab(self.kesit, "Kesit kontrolü")
         self.ek_tablo = {}
-        for ad in ("Sehim", "Cıvata", "Alın levhası", "Kolon ayağı", "Kat ötelemesi"):
+        for ad in ("Sehim", "Cıvata", "Alın levhası", "Guse levhaları", "Kolon ayağı", "Kat ötelemesi"):
             w = QWidget()
             g = QVBoxLayout(w)
             g.setContentsMargins(0, 0, 0, 0)
@@ -427,7 +427,7 @@ class SonucPaneli(QWidget):
         for t, n in self.ek_tablo.values():
             t.setRowCount(0)
             n.clear()
-        self.S, self.civ, self.bir, self.tab = {}, [], [], []
+        self.S, self.civ, self.bir, self.tab, self.bag = {}, [], [], [], []
         self.setEnabled(False)
         if metin:
             self.ozet.setText(metin)
@@ -513,9 +513,9 @@ class SonucPaneli(QWidget):
         self.ozet.setText(self._ozet(s, M))
         self.sekme.setCurrentIndex(0)
 
-    def ek_kur(self, L, S, civ, bir=(), tab=()):
+    def ek_kur(self, L, S, civ, bir=(), tab=(), bag=()):
         """Sehim, civata ve oteleme sekmeleri; L: rapor.Tablo listesi."""
-        self.S, self.civ, self.bir, self.tab = S, civ, bir, tab
+        self.S, self.civ, self.bir, self.tab, self.bag = S, civ, bir, tab, bag
         for q in L:
             if q.ad not in self.ek_tablo:
                 continue
@@ -641,6 +641,10 @@ class SonucPaneli(QWidget):
         for q in self.bir:
             if q.cubuk == i:
                 on += f"<br><b>Alın levhası {q.uc + 1}. uç: {yaz(q.oran)}</b> – {q.civata}, {q.neden[0].lower() + q.neden[1:]}, dayanım {yaz(q.Md, 0)} kNm" + "".join(f"<br>⚠ {n}" for n in q.notlar if "kaynağa" in n)
+        for q in self.bag:
+            if q.cubuk == i:
+                on += f"<br><b>Guse levhası {q.uc + 1}. uç: {yaz(q.oran)}</b> – {q.levha}, {q.neden[0].lower() + q.neden[1:]}, dayanım {yaz(q.dayanim, 0)} kN" + (
+                    f"<br>⚠ Guse, kaynak girilmemiş bir kenarıyla {q.kenar[0]} parçasına değiyor. Kaynak oranı {yaz(q.kenar[1])}; o kenar da kaynaklanırsa {yaz(q.kenar[2])}." if q.kenar else "") + "".join(f"<br>⚠ {n}" for n in q.notlar)
         for q in self.tab:
             if q.cubuk == i:
                 on += f"<br><b>Kolon ayağı: {yaz(q.oran)}</b> – {q.levha}, {q.ankraj}, {q.neden[0].lower() + q.neden[1:]}" + (f"<br>Ankraj çekmesi {yaz(q.T, 0)} kN; donatıyla taşınırsa gereken alan {yaz(q.As, 0)} mm²" if q.As else "") + "".join(f"<br>⚠ {n}" for n in q.notlar)

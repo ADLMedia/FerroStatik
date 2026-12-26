@@ -241,7 +241,7 @@ class Diger(unittest.TestCase):
                 self.assertEqual(set(re.findall(r"https?://[^/\"']+", y.read_text(encoding="utf-8"))), {"https://tdth.afad.gov.tr"})
                 continue
             m = y.read_text(encoding="utf-8")
-            if y.name == "baglanti.py":                      # kendi sunucusu yalniz bu bilgisayara acik; disari yalniz anthropic paketi ya da `claude` cikar
+            if y.parent.name == "sohbet" and y.name == "baglanti.py":                      # kendi sunucusu yalniz bu bilgisayara acik; disari yalniz anthropic paketi ya da `claude` cikar
                 self.assertEqual(re.findall(r"(?m)^\s*(?:import|from)\s+((?:requests|urllib|http|httpx|aiohttp|socket)\S*)", m), ["http.server"])
                 self.assertEqual(set(re.findall(r"https?://[^/\"':{]+", m)), {"http://127.0.0.1"})
                 self.assertEqual(re.findall(r'Dinle\(\("([^"]+)"', m), ["127.0.0.1"])

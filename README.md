@@ -68,6 +68,7 @@ flowchart LR
 | **Member checks** | Tension, flexural and torsional buckling, bending with lateral-torsional buckling, shear and combined forces to the Turkish steel code (ÇYTHYE, LRFD), using the direct analysis method with reduced stiffness and notional loads. Buckling lengths are found from the model and can be overridden. Cold-formed lipped C sections are checked to EN 1993-1-3, including purlins restrained by sheeting. |
 | **Section trials** | Double-click a member to list alternative sections with estimated utilisation, deflection and weight change, then re-run the analysis. The Tekla model stays unchanged. |
 | **Moment end plates** | Bolts with prying, end plate, column flange and web, panel zone and flange welds (EN 1993-1-8 T-stub, Turkish steel code). |
+| **Gusset plates** | Plate yielding, rupture, block shear, buckling with lap eccentricity, member end rupture and welds; reports touching edges that have no weld in the model. |
 | **Column bases** | Base plate, anchors and concrete under biaxial moment with overstrength-amplified earthquake forces; required square footing size. |
 | **Claude side chat** | Optional. Enter loads and ask about results in plain language; the program does all calculations and every load change needs confirmation. Uses an installed Claude Code or an API key. |
 | **Composite beams** | Optional shear-stud design of simply supported floor beams: partial interaction, detailing rules and the bare-steel construction stage. |

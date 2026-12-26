@@ -73,7 +73,16 @@ Yükler bölümünde cıvata sınıfı seçilirse **Alın levhası** sekmesi mom
 - Kolon gövdesine veya kutu kolona bağlanan uçlara bakılmaz; sayıları tablonun altında yazar.
 - TBDY 9.4.2.1'in kirişten güçlü birleşim şartı orana katılmaz; tutmayan birleşim sayısı tablonun altında yazar.
 
-## 8. Kolon ayağı ve temel
+## 8. Guse levhaları
+**Guse levhaları** sekmesi, levhayla bağlanan mafsallı çapraz, boru, köşebent ve U profil uçlarını listeler. Cıvata sınıfı gerekmez; cıvatanın kendisi **Cıvata** sekmesindedir.
+- Levhada akma, kopma, blok kırılma ve basınçta burkulma; çubuk ucunda kopma; çubuk–levha ve guse–mesnet kaynakları kontrol edilir.
+- Üst üste binen iki levhanın kaçıklığı, basınçta ek moment olarak hesaba katılır.
+- Bir gusede birden çok çubuk birleşiyorsa mesnet kaynağına kuvvetleri birlikte verilir.
+- **Kaynaksız kenar:** Guse bir parçaya değiyor ama Tekla'da o kenara kaynak girilmemişse uyarı yazılır; o kenar da kaynaklanırsa çıkacak oran verilir.
+- Tekla'da tek tarafa girilmiş kaynak tek taraflı sayılır.
+- Alın levhasıyla uçtan bağlanan borulara, birden çok levhalı uçlara ve kesme kuvveti baskın uçlara bakılmaz; sayıları tablonun altında yazar.
+
+## 9. Kolon ayağı ve temel
 Yükler bölümünde **Beton sınıfı** seçilirse her kolonun taban plakası ve ankrajı kontrol edilir.
 - **Ankraj çeliği** projedeki sınıftır (8.8, 10.9 gibi). Seçilmezse Tekla'daki malzeme kullanılır; Tekla'da çoğu zaman gerçek ankraj sınıfı yazmaz.
 - **Beton ayak X ve Y** kenar uzaklığını belirler. Boşsa modeldeki beton parça kullanılır; o da yoksa kenar etkisine bakılmaz ve bu belirtilir.
@@ -81,7 +90,7 @@ Yükler bölümünde **Beton sınıfı** seçilirse her kolonun taban plakası v
 - **Zemin dayanımı, temel kalınlığı ve derinliği** birlikte girilirse gereken kare temel boyutu çıkar. Bağ kirişi ve komşu temel hesaba katılmaz.
 - Aynı değerler bütün kolonlara uygulanır.
 
-## 9. Claude sohbeti
+## 10. Claude sohbeti
 Sağdaki **Claude** sekmesine istediğinizi yazın. Örnek: “Çatıya 75 kg/m² kar koy ve analiz et”, “Hangi kolonlar kurtarmıyor, neden?”
 - Hesabı program yapar; Claude programın araçlarını çağırır ve sonucu anlatır.
 - Yük değişikliği eski ve yeni değerle gösterilir, **Uygula** denmeden geçmez.
@@ -90,8 +99,8 @@ Sağdaki **Claude** sekmesine istediğinizi yazın. Örnek: “Çatıya 75 kg/m�
 - Sorunuz ve araçların okuduğu proje özetleri (ad, profiller, yükler, sonuçlar) Anthropic'e gönderilir. Model dosyası gönderilmez. Sohbet kullanılmazsa hiçbir şey gönderilmez.
 - **Durdur**, sohbeti kapatır; sonraki soru yeni sohbettir. Sohbet kaydedilmez.
 
-## 10. Hesaba katılmayanlar
-- Alın levhası başlık kaynağı dışındaki kaynaklar, mafsallı uçların ve çaprazların levhaları
+## 11. Hesaba katılmayanlar
+- Kiriş ve aşıkların mafsallı uçlarındaki levha ve kaynaklar; guselerin birleştiği kolon gövdesi ve boru cidarının yerel eğilmesi
 - Temel ve ayak donatısı, bağ kirişleri, zemin oturması; I ve kutu dışındaki kolonların ayakları
 - TBDY Bölüm 9'un enkesit, ek ve birleşim detayı kuralları
 - Soğuk şekillendirilmiş Z profillerin kesit kontrolü; C profilde mesnette gövde ezilmesi ve soğuk şekillendirme dayanım artışı
@@ -101,7 +110,7 @@ Sağdaki **Claude** sekmesine istediğinizi yazın. Örnek: “Çatıya 75 kg/m�
 - Çatı ve cephe kenar şeritlerindeki yüksek rüzgâr emmesi; kaplamanın kuşakları yandan tutması
 - Yalnız çekmeye çalışan çaprazlar, seçenek işaretlenmezse basınçta da çalışır kabul edilir; ilgili çubukta uyarı yazılır. SAP2000 dosyasında çaprazlar her zaman iki yönde çalışır
 
-## 11. Paylaşma ve SAP2000
+## 12. Paylaşma ve SAP2000
 - **Dosyaya kaydet** tek bir `.fstatik` dosyası üretir. Dosyada bilgisayar yolları yer almaz, ancak modelin kendisi yer alır.
 - **SAP2000'e aktar** `.s2k` dosyası yazar. Deprem yükü bu dosyada yoktur.
 

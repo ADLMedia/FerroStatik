@@ -100,6 +100,31 @@ def alin(L, say, M, sinif):
     return t
 
 
+def baglanti(L, say, M):
+    t = Tablo("Guse levhaları", ["Parça", "Profil", "Levha", "Bağlantı", "Oran", "Belirleyen", "Birleşim", "N kN", "Dayanım kN", "Uç sayısı"])
+    g = {}
+    for x in L:
+        c = M.cubuklar[x.cubuk]
+        g.setdefault((c.ad or "Adsız", c.profil, x.levha, x.tip), []).append((x.oran, x.cubuk, x))
+    for k, v in g.items():
+        o, i, x = max(v, key=lambda q: q[0])
+        t.satir.append((o, i, [*k, yaz(o), x.neden, x.yuk, yaz(x.N, 1), yaz(x.dayanim, 1), _adet(v)]))
+    t.satir.sort(key=lambda q: -q[0])
+    t.not_ = ""
+    d = [x for x in L if x.kenar and x.kenar[1] > 1]
+    if d:
+        x = max(d, key=lambda q: q.kenar[1])
+        t.not_ = (f"Dikkat: {len(d)} uçta guse, kaynak girilmemiş bir kenarıyla başka parçaya değiyor ({', '.join(sorted({q.kenar[0] for q in d}))}). En kötüsünde kaynak oranı {yaz(x.kenar[1])}; "
+                  f"o kenar da aynı ölçüde kaynaklanırsa {yaz(x.kenar[2])}. Modeldeki kaynakları kontrol edin. ")
+    t.not_ += ("Çelik Yapılar Yönetmeliği 7.1.3, 13.2 ve 13.4; kuvvet levhada 30° yayılır (Whitmore). Deprem D ile büyütülür, çaprazın kendi olası dayanımıyla sınırlanır (TBDY 9.7.5). Basınçta levha tek kenarı tutulu sayılır (K = 1,2); üst üste binen iki levhanın "
+               "kaçıklığından doğan moment, rijitlikleri oranında paylaştırılır. Kaynak ölçüsü dikiş ayağı sayıldı.")
+    for n in dict.fromkeys(n for x in L for n in x.notlar):
+        t.not_ += f" {n}" + (f" ({sum(n in x.notlar for x in L)} uç)" if "tek taraf" in n else "")
+    if say:
+        t.not_ += " Bakılmayan uçlar: " + "; ".join(f"{k} ({n})" for k, n in sorted(say.items(), key=lambda q: -q[1])) + "."
+    return t
+
+
 def taban(L, say, M, y):
     t = Tablo("Kolon ayağı", ["Kolon", "Profil", "Taban plakası", "Ankraj", "Oran", "Belirleyen", "Birleşim", "N kN", "M kNm", "V kN", "Ankraj çekmesi kN", "Donatısız beton", "Kare temel m", "Adet"])
     if not (y or {}).get("fck"):
@@ -158,9 +183,9 @@ def otele(s, M):
     return t
 
 
-def tablolar(p, s, T, S, civ, bir=None, tab=None):
+def tablolar(p, s, T, S, civ, bir=None, tab=None, bag=None):
     M = p.model
-    return [kesit(T, M), sehim(S, M), civata(*civ, M, p.yukler["civata"].get("sinif"), p.yukler["civata"].get("dis_disarida")), *([alin(*bir, M, p.yukler["civata"].get("sinif"))] if bir else []), *([taban(*tab, M, p.yukler.get("taban"))] if tab else []), otele(s, M)]
+    return [kesit(T, M), sehim(S, M), civata(*civ, M, p.yukler["civata"].get("sinif"), p.yukler["civata"].get("dis_disarida")), *([alin(*bir, M, p.yukler["civata"].get("sinif"))] if bir else []), *([baglanti(*bag, M)] if bag else []), *([taban(*tab, M, p.yukler.get("taban"))] if tab else []), otele(s, M)]
 
 
 def mesnet(s, M):
