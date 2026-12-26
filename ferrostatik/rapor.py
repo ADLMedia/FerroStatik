@@ -120,6 +120,8 @@ def yukler(p):
     if any(b.tur == "cati" for b in p.bolgeler):
         c = y["cati"]
         o += [("Çatı kaplama ağırlığı", kg(c["g"])), ("Kar", kg(c["s"])), ("Çatı hareketli yükü", kg(c["qr"])), ("Kaplama aşığı yanal tutuyor", "Evet" if c.get("tutulu") else "Hayır"), ("Kaplama makası yandan tutuyor", "Evet" if c.get("panel") else "Hayır")]
+        if c.get("cd"):
+            o.append(("Kaplamanın dönme rijitliği", f"{yaz(c['cd'], 0)} Nm/m/rad"))
     for b in p.bolgeler:
         if b.tur == "kat":
             k = y["kat"].get(b.ad, {})
@@ -127,10 +129,12 @@ def yukler(p):
             q = k.get("kompozit") or {}
             if q.get("var"):
                 o.append((f"{b.baslik}: stud'lu döşeme", f"kalınlık {yaz(q['h'], 0)} mm, hadve {yaz(q['hr'], 0)} mm, C{yaz(q['fck'], 0)}, stud Ø{yaz(q['d'], 0)}x{yaz(q['hs'], 0)}, {yaz(q['ara'], 0)} mm arayla {q['sira']} sıra"
-                          + (", yapımda dikmeli" if q["dikme"] else ", yapımda dikmesiz")))
+                          + (", yapımda dikmeli" if q["dikme"] else ", yapımda dikmesiz") + (", onaylı projedeki gibi sayıldı" if q.get("onayli") else "")))
     r, d = y["ruzgar"], y["deprem"]
     o.append(("Rüzgâr", f"{yaz(r['vb'], 1)} m/s, arazi {r['arazi']}" if r["var"] else "Hesaba katılmadı"))
     o.append(("Deprem", f"SS {yaz(d['ss'], 3)}, S1 {yaz(d['s1'], 3)}, zemin {d['zemin']}, R {yaz(d['Rx'], 1)} / {yaz(d['Ry'], 1)}, D {yaz(d['Dx'], 1)} / {yaz(d['Dy'], 1)}, I {yaz(d['I'], 1)}, n {yaz(d['n'], 2)}" if d["var"] else "Hesaba katılmadı"))
+    if y.get("capraz", {}).get("cekme"):
+        o.append(("X çaprazlar", "Yalnız çekmeye çalışır"))
     if y["ek"]:
         o.append(("Elle eklenen yük", f"{len(y['ek'])} adet"))
     return o

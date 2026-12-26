@@ -10,9 +10,10 @@ Tekla ──StatikBridge.exe──> model.jsonl ──> model/ ──> loads/ + 
 | `ferrostatik/tekla/` | Finds open Tekla sessions and runs the bridge. |
 | `ferrostatik/model/` | Reads the raw model, builds the analytical model, stores decisions and loads, `.fstatik` files. |
 | `ferrostatik/loads/` | Load areas and their distribution to members. |
-| `ferrostatik/codes/` | `tr.py`: wind, seismic and combinations. `celik.py`: section strengths. Clause numbers are in the comments. |
+| `ferrostatik/codes/` | `tr.py`: wind, seismic and combinations. `celik.py`: section strengths. `ince.py`: cold-formed C sections (EN 1993-1-3). Clause numbers are in the comments. |
 | `ferrostatik/solver/` | 3D frame solver, modal analysis, section properties. |
 | `ferrostatik/analiz.py` | Builds load cases and combinations and runs the analysis. |
+| `ferrostatik/cekme.py` | Tension-only X-braces: per-combination iteration without refactorising the stiffness matrix. |
 | `ferrostatik/tahkik.py` | Buckling lengths and member checks. |
 | `ferrostatik/kompozit.py` | Composite floor beams with shear studs. |
 | `ferrostatik/sehim.py` | Vertical deflection checks. |
@@ -32,5 +33,6 @@ Tekla ──StatikBridge.exe──> model.jsonl ──> model/ ──> loads/ + 
 
 ## Verification
 - Closed-form examples and published section values in `tests/`.
+- Effective section properties of a cold-formed C section agree with a published worked example (University of Liège) within 0.3 %.
 - Static results of a 3,061-element model were compared with SAP2000 26: member forces and displacements matched.
 - On the same model, modal periods and base shear were reproduced with a full eigenvalue solution, and the strength checks of 151 I-section members with a separately written check using tabulated section properties.

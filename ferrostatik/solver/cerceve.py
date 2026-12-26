@@ -58,8 +58,8 @@ class Cerceve:
         self.sabit |= {6 * n + d for d in dof}
         self._hazir = False
 
-    def hazirla(self, P=None, f=1.0):
-        """Rijitligi kurar ve carpanlara ayirir. P: eleman eksenel kuvvetleri (cekme +)."""
+    def hazirla(self, P=None, f=1.0, kapali=None):
+        """Rijitligi kurar ve carpanlara ayirir. P: eleman eksenel kuvvetleri (cekme +). kapali: eksenel rijitligi sayilmayan elemanlar (maske)."""
         n, m = len(self.X), len(self.el)
         i, j = (np.array([e[u] for e in self.el], int) for u in (0, 1))
         L, self.R3 = eksenler(self.X[j] - self.X[i], np.array([e[3] for e in self.el], float))
@@ -69,6 +69,8 @@ class Cerceve:
         for u in range(0, 12, 3):
             self.T[:, u:u + 3, u:u + 3] = self.R3
         A, Iy, Iz, It = np.array([(e[2].A, e[2].Iy, e[2].Iz, e[2].It) for e in self.el], float).T
+        if kapali is not None:
+            A = np.where(kapali, 1e-3 * A, A)
         kl = rijitlikler(A, Iy, Iz, It, L, np.zeros(m) if P is None else np.asarray(P, float), f)
         w = np.zeros((m, 12, 3))                             # yerel yayili yuk -> dugum yukleri
         for a, b in ((0, 0), (6, 0), (1, 1), (7, 1), (2, 2), (8, 2)):

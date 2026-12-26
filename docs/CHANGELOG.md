@@ -5,6 +5,9 @@ Bu dosya **FerroStatik** projesindeki önemli değişiklikleri [Keep a Changelog
 ## [Unreleased]
 
 ### Eklenenler (Added)
+- **Soğuk şekillendirilmiş C profil kontrolü:** Etkin kesit (yerel ve distorsiyonel burkulma), eğilme, kesme, eksenel kuvvet ve kaplamanın tuttuğu aşıklar TS EN 1993-1-3'e göre kontrol edilir. Kaplamanın dönme rijitliği isteğe bağlı girilir.
+- **Yalnız çekmeye çalışan X çaprazlar:** Seçilirse basınç alan çapraz her yük birleşiminde hesaptan çıkarılır; deprem, periyot ve öteleme buna göre bulunur.
+- **Onaylı projedeki stud'lar:** Detay koşullarını tutmayan stud'lar da istenirse gerçek etkileşimiyle sayılır; tutmayan koşullar kirişin bilgisinde yazar.
 - **Guse (haunch):** Kiriş ve makas uçlarındaki guseler Tekla modelinden bulunur; rijitliğe ve eğilme dayanımına katılır.
 - Betonlu döşeme altında sınırı aşan kirişlerde, stud bilgisi girilmemişse kompozit çalışmanın sayılmadığı yazılır.
 - **Büyütme değeri:** Şekil değiştirmenin kaç kat büyütüldüğü görünür ve elle yazılabilir. “Otomatik” ve “Gerçek (1 kat)” düğmeleri eklendi.

@@ -135,6 +135,7 @@ class YukPaneli(QScrollArea):
                 c.setChecked(bool(Y["cati"].get("panel")))
                 c.toggled.connect(lambda v: self._yaz(Y["cati"], "panel", v))
                 f.addRow(c)
+                kutu(f, "Kaplamanın dönme rijitliği", Y["cati"], "cd", 1, "Nm/m/rad", "İnce C aşıkta rüzgâr emmesi için, isteğe bağlı. Trapez sac en az 0,66 mm ise: 130 × metredeki vida sayısı (TS EN 1993-1-3, 10.1.5.2). Sandviç panelde üreticiden alın. Boşsa 0 sayılır (güvenli taraf).", 0)
             elif b.tur == "kat":
                 d = Y["kat"].setdefault(b.ad, {"g": None, "q": None, "diyafram": False})
                 f = grup(f"{b.baslik}  ({b.alan:.0f} m²)")
@@ -162,6 +163,11 @@ class YukPaneli(QScrollArea):
                 c = QCheckBox("Beton dökülürken altına dikme konacak")
                 c.setChecked(bool(k["dikme"]))
                 c.toggled.connect(lambda v, k=k: self._yaz(k, "dikme", v))
+                f.addRow(c)
+                c = QCheckBox("Stud'lar onaylı projede var, olduğu gibi say")
+                c.setToolTip("Ölçüler yönetmeliğin detay koşullarını tutmasa da stud'lar gerçek etkileşimiyle hesaba katılır; tutmayan koşullar kirişin bilgisinde ve Özet'te yazar.")
+                c.setChecked(bool(k["onayli"]))
+                c.toggled.connect(lambda v, k=k: self._yaz(k, "onayli", v))
                 f.addRow(c)
         r = Y["ruzgar"]
         f = grup("Rüzgâr", r)
@@ -193,6 +199,13 @@ class YukPaneli(QScrollArea):
         secim(f, "Kullanım (kütle)", d, "n", [(f"{k}  (n={yaz(v)})", v) for k, v in tr.KUTLE_N.items()], "TBDY 2018 Tablo 4.3")
         for k, ad in (("ss3", "SS (DD-3)"), ("s13", "S1 (DD-3)")):
             kutu(f, ad, d, k, ipucu="Yalnız kat ötelemesi için, isteğe bağlı. AFAD haritasında deprem düzeyi DD-3 seçilince çıkar. Boşsa güvenli tarafta kalınır.")
+        q = Y.setdefault("capraz", {"cekme": False})
+        f = grup("Çaprazlar")
+        c = QCheckBox("X çaprazlar yalnız çekmeye çalışır")
+        c.setToolTip("Lama, çubuk veya ince korniyer çaprazda işaretleyin. Basınç alan çapraz sayılmaz, yükün tamamı karşı çapraza kalır. Yalnız ortada kesişen (X) çaprazlara uygulanır.")
+        c.setChecked(bool(q["cekme"]))
+        c.toggled.connect(lambda v, q=q: self._yaz(q, "cekme", v))
+        f.addRow(c)
         f = grup("Birleşimler")
         secim(f, "Cıvata sınıfı", Y["civata"], "sinif", [(k, k) for k in FUB], "Bütün cıvatalar için. Cıvatanın başında yazar (8.8 gibi). Seçilmezse cıvata kontrolü yapılmaz.")
         c = QCheckBox("Dişler kesme düzleminin dışında")

@@ -48,8 +48,8 @@ Sonraki açılışlarda `FerroStatik.bat` yeterlidir. Tekla modeliniz açıkken 
 | **Tekla'dan çekme** | Parça, kesit, cıvata, kaynak ve bileşenleri okur. Modele **hiçbir şey yazmaz**. Birden fazla açık Tekla ayrı ayrı listelenir. |
 | **Hesap modeli** | Düğüm, kaçıklık, mafsal ve mesnetleri gerçek cıvata, kaynak ve levhalardan kurar. Emin olunamayan bağlantıları listeler; elle değiştirilebilir. |
 | **Yükler** | Çatı, kat, kar ve ek yükler; TS EN 1991-1-4 rüzgâr, TBDY 2018 deprem (mod birleştirme). Girilmeyen değer varsayılmaz, analiz başlamaz. |
-| **Analiz** | 3B çerçeve çözümü, YDKT yük birleşimleri, rijit diyafram. Yük ve mesnet tepkisi her seferinde karşılaştırılır; tutmazsa sonuç gösterilmez. |
-| **Kesit kontrolü** | Çelik Yapılar Yönetmeliği'ne göre çekme, burkulma, yanal burkulmalı eğilme, kesme ve bileşik etki. Genel analiz yöntemi kullanılır. Burkulma boyları modelden bulunur, elle düzeltilebilir. |
+| **Analiz** | 3B çerçeve çözümü, YDKT yük birleşimleri, rijit diyafram, istenirse yalnız çekmeye çalışan X çaprazlar. Yük ve mesnet tepkisi her seferinde karşılaştırılır; tutmazsa sonuç gösterilmez. |
+| **Kesit kontrolü** | Çelik Yapılar Yönetmeliği'ne göre çekme, burkulma, yanal burkulmalı eğilme, kesme ve bileşik etki. Genel analiz yöntemi kullanılır. Burkulma boyları modelden bulunur, elle düzeltilebilir. Soğuk şekillendirilmiş C aşıklar TS EN 1993-1-3'e göre kontrol edilir. |
 | **3B görünüm** | Katı ve hesap modeli, zorlanma renkleri, şekil değiştirme, titreşim modları, yük okları. |
 | **Proje dosyası (`.fstatik`)** | Model, seçimler ve yükler tek dosyada. Tekla olmayan bilgisayarda açılır. Bilgisayar yolları yazılmaz. |
 | **Stud'lu kiriş** | İki ucu mafsallı döşeme kirişlerinde isteğe bağlı kompozit hesap: kısmi etkileşim, detay koşulları ve beton dökülürken çelik kiriş kontrolü. |
@@ -73,7 +73,7 @@ Sonraki açılışlarda `FerroStatik.bat` yeterlidir. Tekla modeliniz açıkken 
 
 ## Kapsam Dışı
 
-Kaynaklar, birleşim levhaları, moment aktaran alın levhaları, taban plakaları, ankrajlar, temeller ve TBDY Bölüm 9 detay kuralları henüz kontrol edilmez. Soğuk şekillendirilmiş C/Z profiller hesaba girer, kesit kontrolü yapılmaz. Tam liste [Kullanım Kılavuzu](USER_GUIDE.md)'ndadır.
+Kaynaklar, birleşim levhaları, moment aktaran alın levhaları, taban plakaları, ankrajlar, temeller ve TBDY Bölüm 9 detay kuralları henüz kontrol edilmez. Soğuk şekillendirilmiş Z profiller hesaba girer, kesit kontrolü yapılmaz. Tam liste [Kullanım Kılavuzu](USER_GUIDE.md)'ndadır.
 
 ## Belgeler
 [Kullanım Kılavuzu](USER_GUIDE.md) | [Mimari](ARCHITECTURE.md) | [Değişiklikler](CHANGELOG.md) | [Sürüm Süreci](RELEASE_PROCESS.md)

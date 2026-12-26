@@ -7,12 +7,13 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from .codes import celik
+from .codes import celik, ince
 from .model import guse
 
 KISA = 400.0                                                 # mm; daha kisa cubuk birlesim parcasidir
 SIRA = {"kolon": 5, "makas": 4, "kiris": 4, "boru": 3, "dikme": 3, "capraz": 2, "asik": 1, "kusak": 1}   # tasiyan > tasinan
 CAPRAZ_PAY = 1000.0                                          # mm; caprazin kolondaki dugumu ile kiris dugumu arasi en cok
+NARIN_CEKME = 300                                            # cekme elemaninda L/i siniri
 YON = 0.35                                                   # tutan cubugun o dogrultudaki en az bileseni
 
 
@@ -344,6 +345,8 @@ def _kontrol(M, h, s, boylar, B, ek):
     pn = sorted(s.panel)
     Mz[pn] = Vy[pn] = 0.0                                     # asiklar arasinda yandan egilmeyi cati paneli tasir (analiz._panel)
     Nb = np.maximum(np.maximum(f[:, 0] + ek[:, 0], -f[:, 6] + ek[:, 6]), 0)
+    if s.cekme:
+        Nb[[q for q, (i, _, _) in enumerate(C.meta) if i in s.cekme]] = 0.0   # basinc almaz
     Nc = np.maximum(np.maximum(-f[:, 0] + ek[:, 0], f[:, 6] + ek[:, 6]), 0)
     p = lambda k: P[:, k][:, None]
     My = np.maximum(Yp / gp / My_[0], Yn / gn / My_[1])
@@ -383,6 +386,7 @@ def _kontrol(M, h, s, boylar, B, ek):
     for c in M.cubuklar.values():
         if c.id not in out:
             out[c.id] = Tahkik(None, "Hesaba girmedi (mesnete bağlı değil)" if c.id in M.bagsiz else "Kısa bağlantı parçası")
+    _ince(M, h, s, boylar, B, out, Ne, x0, x1, Yp, Yn, Mz, Nb, Nc, np.maximum(np.abs(f[:, 2]) + ek[:, 2], np.abs(f[:, 8]) + ek[:, 8]), w[:, 2])
     # narinlik ve capraz notlari
     bas, panelli = defaultdict(float), {C.meta[q][0] for q in s.panel}
     for q in np.flatnonzero(var):
@@ -394,8 +398,14 @@ def _kontrol(M, h, s, boylar, B, ek):
             continue
         if bas[i] > celik.NARIN_BASINC:
             x.notlar.append(f"Basınç alıyor ama çok narin (λ = {bas[i]:.0f}, sınır 200).")
+        if i in s.cekme:
+            x.notlar.append("Yalnız çekmeye çalışan çapraz; basınçta sayılmadı.")
+            e = ks[M.cubuklar[i].profil][0]
+            t = (B.boy(i, M.cubuklar[i].L / 2)[1]) / (min(e.iy, e.iz) if not getattr(e, "imin", 0) else e.imin)
+            if t > NARIN_CEKME:
+                x.notlar.append(f"Çekme çaprazı çok narin (L/i = {t:.0f}, sınır 300; TBDY 9.7.4.3, ÇYTHYE 7.1.1).")
         if i in B.capraz and x.oran > 1 and x.neden.startswith("Basınç"):
-            x.notlar.append(f"Basınçta burkulan çapraz. Yalnız çekmeye çalışacaksa yükün tamamı karşı çapraza kalır; çekme oranı bugünkü modelde {x.cekme:.2f}, yaklaşık iki katına çıkar.")
+            x.notlar.append(f"Basınçta burkulan çapraz. Yalnız çekmeye çalışacaksa yükün tamamı karşı çapraza kalır; çekme oranı bugünkü modelde {x.cekme:.2f}, yaklaşık iki katına çıkar. Yükler bölümündeki “X çaprazlar yalnız çekmeye çalışır” seçeneğiyle hesaplayabilirsiniz.")
         if getattr(M, "guse", {}).get(i):
             x.notlar.append("Uçtaki guse hesaba katıldı.")
         if i in panelli:
@@ -404,6 +414,8 @@ def _kontrol(M, h, s, boylar, B, ek):
         if km:
             if km.aktif:
                 x.notlar.append(f"Stud'lu (kompozit) kiriş olarak hesaplandı: yarım açıklıkta {km.n} stud, etkileşim %{min(km.etkilesim, 1) * 100:.0f}, moment dayanımı {km.Md / 1e6:.0f} kNm.")
+                if km.uymayan:
+                    x.notlar.append("Stud'lar onaylı projede olduğu için sayıldı; yönetmeliğin tutmayan koşulları: " + "; ".join(km.uymayan) + ".")
             else:
                 x.notlar.append("Stud'lar hesaba katılamadı: " + "; ".join(km.neden) + ".")
             if km.yapim > x.oran:
@@ -413,3 +425,69 @@ def _kontrol(M, h, s, boylar, B, ek):
         if boylar.get(i):
             x.notlar.append("Burkulma boyunu siz girdiniz.")
     return out, Ne
+
+
+def _ince(M, h, s, boylar, B, out, Ne, x0, x1, Yp, Yn, Mz, Nb, Nc, V, wz):
+    """Soguk sekillendirilmis C profil, TS EN 1993-1-3. Kaplamanin tuttugu asikta 10.1 (dis baslik tutulu, ic baslik serbest), digerinde 6.1 ve 6.2."""
+    C, K, D = s.C, {}, {}
+    cd = float(getattr(s, "cd", 0) or 0)
+    for q, (i, a, b) in enumerate(C.meta):
+        c = M.cubuklar[i]
+        p = h.secs[c.profil]
+        if p.get("type") != "C" or c.L < KISA or x1[q] - x0[q] < 1:
+            continue
+        if (c.profil, c.malzeme) not in K:
+            H, Bf, t, A = (float(p.get(k) or 0) for k in ("HEIGHT", "WIDTH", "P_PLATE_THICKNESS", "P_CROSS_SECTION_AREA"))
+            Fy = celik.akma(c.malzeme, t) if t else None
+            K[c.profil, c.malzeme] = ((None, "Kesit ölçüleri Tekla'da eksik") if min(H, Bf, t, A) <= 0 else (None, f"Malzeme tanınmadı ({c.malzeme or 'boş'})") if not Fy
+                                      else ince.kesit(H, Bf, max(ince.dudak(H, Bf, t, A), 0.0), t, Fy))
+        k, neden = K[c.profil, c.malzeme]
+        if not k:
+            out[i] = Tahkik(None, neden)
+            continue
+        el, tut = boylar.get(i, {}), i in s.ust_tutulu
+        Ly, Lz, Lu, La = B.boy(i, (a + b) / 2)
+        Ly, Lz, Lu, La = el.get("y") or Ly, el.get("z") or Lz, el.get("b") or Lu, el.get("b") or La
+        an = (id(k), tut, round(Ly), round(Lz), round(Lu), round(La))
+        if an not in D:
+            if tut:
+                sb = ince.serbest_baslik(k, cd)
+                D[an] = (ince.eksen_y(k, Ly), 0.0, 0.0, sb, *ince.kaldirma(k, sb, La), *ince.kaldirma(k, sb, La, True))
+            else:
+                D[an] = (ince.basinc(k, Ly, Lz, max(Lu, La)), ince.egilme_serbest(k, Lu, True), ince.egilme_serbest(k, La, True), None, 1.0, 1.0, 1.0, 1.0)
+        Pc, Mu, Ma, sb, x, kr, xa, kra = D[an]
+        f = ince.FI * k.fy
+        Mc, Mcz, Pt, Vd = f * k.Weff, f * k.Wz * k.Aeff / k.A, f * k.A, ince.kesme(k)
+        yp, yn, nb, nc, v = Yp[q], Yn[q], Nb[q], Nc[q], V[q] / Vd
+        pan = tut and bool(s.panel)                          # cati paneli makasi yandan tutuyorsa asigin yandan egilmesini de o tasir
+        mz = (Mz[q] * (not pan) + nb * k.eN) / Mcz
+        ykes = np.where(v > 0.5, (2 * v - 1) ** 2, 0.0)        # 6.1.10; baslik payi (Mf/Mpl) sayilmaz, guvenli taraf
+        cek = nc / Pt + np.maximum(yp, yn) / Mc + mz + ykes
+        if tut:
+            # serbest baslik cekmedeyken yanal moment sayilmaz (10.1.4.1(5)); ters momentin payi oraninda alinir
+            qh = np.where(wz[q] > 0, sb.kh, -sb.kh0) * wz[q] * np.minimum(yn / np.maximum(yp, 1.0), 1.0) * La**2 / 8 * np.where(wz[q] > 0, kr, kra) / sb.W / f    # Denk. 10.4, 10.5
+            yukari = np.maximum(yn / Mc / np.where(wz[q] > 0, x, xa) + nb / (f * k.Aeff) / x, 0) + qh + mz                     # Denk. 10.7
+            asagi = yp / Mc + nb / np.minimum(Pc, x * f * k.Aeff) + mz
+            R = np.stack([asagi, np.where(yn > 0, yukari, 0.0), cek, v])
+            ad = ("Eğilme", "Serbest başlık burkulması", "Eğilme + çekme", "Kesme")
+        else:
+            bas = lambda m, Mb: ((nb / Pc) ** 0.8 + (m / Mb + mz) ** 0.8) ** 1.25 + ykes    # Denk. 6.36
+            R = np.stack([bas(yp, Mu), bas(yn, Ma), cek, v])
+            ad = ("Yanal burulmalı burkulma", "Yanal burulmalı burkulma", "Eğilme + çekme", "Kesme")
+        t, j = np.unravel_index(int(R.argmax()), R.shape)
+        o = float(R[t, j])
+        n = max((float(nb[u] / Pc), s.birlesim[u][0], float(nb[u])) for u in [int(nb.argmax())])
+        if i not in Ne or n[0] > Ne[i][0]:
+            Ne[i] = n
+        if out.get(i) and out[i].oran is not None and out[i].oran >= o:
+            continue
+        ust = yp[j] >= yn[j]
+        Md = Mc if t == 2 or tut and t != 1 else Mc * (x if wz[q, j] > 0 else xa) if tut else Mu if ust else Ma
+        out[i] = Tahkik(o, "Eğilme" if t == 2 and nc[j] < 0.05 * Pt or tut and t == 0 else ad[t], s.birlesim[j][0], La / sb.i if tut else Lz / float(np.sqrt(k.Iz / k.A)), (Ly, 1.0 if tut else Lz, 1.0 if tut and ust else Lu if ust else La),
+                        float(-nc[j] if t == 2 or nc[j] > nb[j] else nb[j]) / 1e3, float(yp[j] if ust else yn[j]) / 1e6, 0.0 if pan else float(Mz[q, j]) / 1e6, float(Pt if t == 2 else Pc) / 1e3, Md / 1e6, float((nc / Pt).max()))
+        n = [f"TS EN 1993-1-3 ile kontrol edildi (etkin kesit: W {k.Weff / 1e3:.1f} cm³, brüt {k.Wy / 1e3:.1f})."]
+        if tut:
+            n.append("Kaplama dış başlığı tutuyor kabul edildi. " + (f"Dönme rijitliği {cd:.0f} Nm/m/rad alındı." if cd else "Dönme rijitliği girilmediği için 0 alındı; rüzgâr emmesinde güvenli taraftadır."))
+        if pan:
+            n.append("Yandan eğilmeyi çatı panelinin taşıdığı kabul edildi.")
+        out[i].notlar = n

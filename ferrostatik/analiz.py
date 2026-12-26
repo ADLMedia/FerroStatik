@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from . import kompozit
+from .cekme import Cekme, birlestir, x_caprazlar
 from .codes import tr
 from .model.kur import KAPLAMA
 from .loads.alan import bolgeler, elemana
@@ -262,6 +263,8 @@ class Sonuc:
     otele: list = field(default_factory=list)      # ruzgarda kolon otelemesi: (cubuk, birlesim, yukseklik, mm)
     burkulan: list = field(default_factory=list)   # dusey yukte Euler yukunu asan caprazlar
     ikinci: list | None = None   # TBDY 4.9.2: x ve y icin (teta, buyutme)
+    cd: float | None = None      # kaplamanin donme rijitligi Nm/m/rad
+    cekme: set = field(default_factory=set)        # yalniz cekmeye calisan X caprazlar
     t2: dict | None = None       # genel analiz yontemi (azaltilmis rijitlik + fiktif yuk) ic kuvvetleri; kesit tahkiki icin
 
     def zarf(self):
@@ -305,7 +308,9 @@ def analiz(M, h, y, ilerle=lambda s: None, B=None) -> Sonuc:
     C.hazirla()
     # tek tek yuk durumlari (1. mertebe) + denge
     Fd = np.array([C.yuk(Y.W.get(a), Y.F.get(a)) for a in durum]).T
-    ud, Rd = C.coz(Fd)
+    X = x_caprazlar(M, CAPRAZ_AD) if y.get("capraz", {}).get("cekme") else {}
+    T_ = Cekme(C, X)                                         # X bossa butun caprazlar iki yonde de calisir
+    ud, Rd, _ = T_.coz(Fd)
     tepki = C.mesnet_tepkisi(Rd)
     TR = sum(t[:3] for t in tepki.values())
     yk = np.array([[Fd[q::6, k].sum() for k in range(len(durum))] for q in range(3)])
@@ -316,41 +321,57 @@ def analiz(M, h, y, ilerle=lambda s: None, B=None) -> Sonuc:
         raise Oynak(int(np.abs(ud.reshape(-1, 6, ud.shape[1])[:, :3]).max((1, 2)).argmax()))
     TW = [top(k) for _, k, _ in bir]
     fk = _fiktif(C, TW)
-    uk = C.coz(fk)[0]                                        # fiktif yatay yukun 1. mertebe yer degistirmesi: B2 ve TBDY 4.9.2 icin
+    maske = list(T_.durumlar()) if X else [None]
+
+    def durumda(is_, *a):                                    # is_: her X'in yalniz bir caprazi calisirken
+        out = []
+        for m_ in maske:
+            C.hazirla(*a, kapali=m_)
+            out.append(is_())
+        return out
+    uk = durumda(lambda: C.coz(fk)[0])                       # fiktif yatay yukun 1. mertebe yer degistirmesi: B2 ve TBDY 4.9.2 icin
     # modal: 1. mertebe rijitlikle
     dep = None
     if sp_:
         ilerle("Deprem analizi (modlar)…")
-        dep = _deprem(M, C, Y, d, sp_)
+        dep = durumda(lambda: _deprem(M, C, Y, d, sp_))
+        dep = birlestir(*dep) if len(dep) > 1 else dep[0]
+    C.hazirla()
     # P-Delta: en agir dusey birlesimin eksenel kuvvetleriyle
     ilerle("Yük birleşimleri çözülüyor…")
     ag = max((k for _, k, e in bir if not any(a[0] == "W" for a in k)), key=lambda k: -C.yuk(*top(k))[2::6].sum())
     w, f = top(ag)
-    u0 = C.coz(C.yuk(w, f))[0][:, 0]
-    q0 = C.kuvvet(u0, w)
+    u0, _, kp = T_.coz(C.yuk(w, f))
+    q0, u0 = T_.kuvvet(u0, kp, w[..., None])[:, :, 0], u0[:, 0]
     P = np.minimum((q0[:, 6] - q0[:, 0]) / 2, 0.0)
     # narin caprazlar basincta egilip yuku birakir, sistemi cokertmez: P-Delta'da basinclari sayilmaz, burkulanlar yazilir
     cp = np.array([bool(CAPRAZ_AD.search(M.cubuklar[i].ad)) for i, _, _ in C.meta])
     boy = np.array([M.cubuklar[i].L for i, _, _ in C.meta])
     euler = np.array([math.pi**2 * E_ * min(e[2].Iy, e[2].Iz) for e in C.el]) / boy**2
-    burkulan = sorted({C.meta[k][0] for k in np.flatnonzero(cp & (-P > euler))})
+    burkulan = sorted({C.meta[k][0] for k in np.flatnonzero(cp & (-P > euler)) if C.meta[k][0] not in X})
     P[cp] = 0.0
     try:
         C.hazirla(P)
         ek = 1.0
-        u1 = C.coz(C.yuk(w, f))[0][:, 0]
+        u1 = T_.coz(C.yuk(w, f))[0][:, 0]
         ek = float(np.abs(u1[0::6]).max() / max(np.abs(u0[0::6]).max(), 1.0))
     except Oynak as x:
         raise RuntimeError("Düşey yükler altında burkulma: taşıyıcı sistem bu yükleri P-Delta etkisiyle taşıyamıyor.") from x
-    ik = _ikinci_mertebe(M, C, uk, C.coz(fk)[0], d, dep) if dep else None
+    ik = _ikinci_mertebe(M, C, uk, durumda(lambda: C.coz(fk)[0], P), d, dep) if dep else None
+    C.hazirla(P)
     WW = np.stack([w for w, _ in TW], -1)
-    u, R = C.coz(np.array([C.yuk(w, f) for w, f in TW]).T)
-    s = Sonuc(C, Y, bir, u, C.kuvvet(u, WW), C.mesnet_tepkisi(R), {a: ud[:, k] for k, a in enumerate(durum)}, {a: TR[:, k] / 1e3 for k, a in enumerate(durum)},
+    u, R, kp = T_.coz(np.array([C.yuk(w, f) for w, f in TW]).T)
+    s = Sonuc(C, Y, bir, u, T_.kuvvet(u, kp, WW), C.mesnet_tepkisi(R), {a: ud[:, k] for k, a in enumerate(durum)}, {a: TR[:, k] / 1e3 for k, a in enumerate(durum)},
               dep, hata, Y.varsayim)
     if burkulan:
         s.varsayim.append(f"DİKKAT: {len(burkulan)} çapraz düşey yükte burkulacak kadar basınç alıyor ({', '.join(sorted({M.cubuklar[i].profil for i in burkulan}))}). "
                           "Hesapta yük taşımaya devam ettikleri kabul edildi; gerçekte eğilip yüklerini komşu elemanlara bırakırlar.")
-    s.burkulan, s.ikinci = burkulan, ik
+    s.burkulan, s.ikinci, s.cekme, s.cd = burkulan, ik, set(X), y["cati"].get("cd")
+    if y.get("capraz", {}).get("cekme"):
+        n = len({c.id for c in M.cubuklar.values() if c.id not in M.bagsiz and c.L > 400 and (c.tur == "capraz" or CAPRAZ_AD.search(c.ad))} - set(X))
+        s.varsayim.append(f"{len(X)} X çapraz çubuğu yalnız çekmeye çalışıyor kabul edildi (sizin seçiminiz); basınç alan çapraz o birleşimde hesaptan çıkarıldı."
+                          + (" TBDY 9.7.4.3 bunu yalnız süneklik düzeyi sınırlı çaprazlı çerçevede kabul eder." if dep else "")
+                          + (f" Karşı çaprazı bulunmayan {n} çapraz iki yönde de çalışıyor." if n else ""))
     if ik:
         s.varsayim += [f"{'XY'[q]} yönünde deprem kuvvetleri ikinci mertebe etkisi için {b:.2f} ile büyütüldü (TBDY 4.9.2)." for q, (_, b) in enumerate(ik) if b > 1]
     n = sum(t == "ankastre" for t in M.mesnetler.values())
@@ -367,7 +388,7 @@ def analiz(M, h, y, ilerle=lambda s: None, B=None) -> Sonuc:
     for a in [a for a in durum if a[:2] in ("W+", "W-")]:    # CYTHYE 15.1 (4): G + 0.5Q + W
         v = s.durum_u["G"] + s.durum_u[a] + (0.5 * s.durum_u["Q"] if "Q" in s.durum_u else 0)
         s.otele += [(i, f"G + 0.5Q + {a}", yk_, float(np.hypot(*(v[6 * n2 + q] - v[6 * n1 + q] for q in (0, 1))))) for i, n1, n2, yk_ in C.parca]
-    s.t2 = _genel(C, bir, TW, WW, P, dep, s, fk, uk)
+    s.t2 = _genel(C, bir, TW, WW, P, dep, s, fk, uk, T_, maske)
     if y["cati"].get("panel") and s.t2:
         _panel(M, s, dep)
     if not all(np.isfinite(v).all() for v in (s.f, s.u, *([dep["f"][0], dep["f"][1]] if dep else []), *([s.t2["f"], s.t2["ek"]] if s.t2 else []))):
@@ -398,7 +419,8 @@ def _fiktif(C, TW):
 
 def _ikinci_mertebe(M, C, u1, u2, d, dep):
     """TBDY 4.9.2: [(teta, beta)] x ve y icin; gerekirse deprem kuvvetlerini buyutur. Dusey yuke orantili yatay yukte
-    1. ve 2. mertebe (P-Delta) kat otelemelerinin orani 1 - teta'dir; en agir dusey birlesim kullanilir (guvenli taraf)."""
+    1. ve 2. mertebe (P-Delta) kat otelemelerinin orani 1 - teta'dir; en agir dusey birlesim kullanilir (guvenli taraf).
+    u1, u2: her capraz durumu icin ayri cozum; buyuk teta alinir."""
     kat = {}
     for p in C.parca:
         kat.setdefault(round(float(M.dugumler[p[1]][2]) / 600), []).append(p)
@@ -407,8 +429,9 @@ def _ikinci_mertebe(M, C, u1, u2, d, dep):
         t = 0.0
         for L in kat.values():
             a, b = (6 * np.array([p[k] for p in L]) + q for k in (1, 2))
-            x, z = (np.abs(u[b, q::2] - u[a, q::2]).mean(0) for u in (u1, u2))
-            t = max(t, float((1 - x / np.maximum(z, 1e-12))[z > 1e-9].max(initial=0.0)))
+            for ua, ub in zip(u1, u2):
+                x, z = (np.abs(u[b, q::2] - u[a, q::2]).mean(0) for u in (ua, ub))
+                t = max(t, float((1 - x / np.maximum(z, 1e-12))[z > 1e-9].max(initial=0.0)))
         R, D = d["R" + "xy"[q]], d["D" + "xy"[q]]
         be = 1.0 if t <= 0.12 * D / R else max(0.88 + R / D * t, 1.0)   # Denk. 4.36, 4.37 (celikte Ch = 1)
         dep["f"][q] = dep["f"][q] * be
@@ -418,23 +441,27 @@ def _ikinci_mertebe(M, C, u1, u2, d, dep):
     return out
 
 
-def _genel(C, bir, TW, WW, P, dep, s, fk, u1):
+def _genel(C, bir, TW, WW, P, dep, s, fk, u1, T_, maske):
     """Genel analiz yontemi (CYTHYE 6.2, 6.3): rijitlikler 0.80, fiktif yuk 0.002 Yi. Cerceveyi eski haline getirir."""
     yatay = [k for k, (_, b, e) in enumerate(bir) if e or any(a[0] == "W" for a in b)]
     F = np.array([C.yuk(w, f) for w, f in TW]).T
     try:
-        C.hazirla(P, 0.8)
-        u = C.coz(F)[0]
-        uf = C.coz(fk)[0]
-        f = C.kuvvet(u, WW)
-        q = np.abs(C.kuvvet(uf))
+        q, b2 = 0.0, 1.0
+        for m_, u_ in zip(maske, u1):
+            C.hazirla(P, 0.8, m_)
+            uf = C.coz(fk)[0]
+            q = np.maximum(q, np.abs(C.kuvvet(uf)))
+            # B2: 2. mertebe / 1. mertebe oteleme; u1 0.8'siz oldugundan bolunur
+            b2 = max(b2, *(np.abs(uf[d::6, d::2]).max() / max(np.abs(u_[d::6, d::2]).max() / 0.8, 1e-9) for d in (0, 1)))
+        if maske[0] is not None:
+            C.hazirla(P, 0.8)
+        u, _, kp = T_.coz(F, 0.8)
+        f = T_.kuvvet(u, kp, WW)
     except Oynak:
         s.varsayim.append("DİKKAT: Azaltılmış rijitlikle (genel analiz yöntemi) sistem düşey yükte burkuluyor; kesit kontrolü yapılamadı.")
         return None
     finally:
         C.hazirla(P)
-    # B2: 2. mertebe / 1. mertebe oteleme; u1 0.8'siz oldugundan bolunur
-    b2 = max((np.abs(uf[d::6, d::2]).max() / max(np.abs(u1[d::6, d::2]).max() / 0.8, 1e-9) for d in (0, 1)), default=1.0)
     ek = np.maximum(q[:, :, 0::2], q[:, :, 1::2])            # iki dogrultu ayni anda etkimez
     if b2 <= 1.7:                                            # 6.2.2.2(a): yalniz dusey birlesimlerde
         ek[:, :, yatay] = 0.0
@@ -595,6 +622,8 @@ def cubuk_zarfi(s: Sonuc):
     for q, (i, _, _) in enumerate(C.meta):
         o = out.setdefault(i, {a: (0.0, "") for a in d})
         for a, (v, k) in en.items():
+            if a == "basinc" and i in getattr(s, "cekme", ()):
+                continue
             if v[q] > o[a][0]:
                 o[a] = (float(v[q]), s.birlesim[k[q]][0])
     return out

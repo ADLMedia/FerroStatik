@@ -20,7 +20,7 @@ ALAN = (("h", "toplam kalınlık"), ("hr", "sac hadve yüksekliği"), ("fck", "b
 
 
 def bos():
-    return {"var": False, "h": None, "hr": None, "fck": None, "d": None, "hs": None, "ara": None, "sira": 1, "fu": None, "dikme": False}
+    return {"var": False, "h": None, "hr": None, "fck": None, "d": None, "hs": None, "ara": None, "sira": 1, "fu": None, "dikme": False, "onayli": False}
 
 
 def eksik(k):
@@ -31,6 +31,7 @@ def eksik(k):
 class Kompozit:
     aktif: bool = False
     neden: list = field(default_factory=list)                # aktif degilse nedenleri
+    uymayan: list = field(default_factory=list)             # onayli projede: saglanmadigi halde sayilan olcu kosullari
     Md: float = 0.0              # tasarim pozitif moment dayanimi Nmm
     etkilesim: float = 0.0       # toplam stud dayanimi / tam etkilesim kuvveti
     I: float = 0.0               # kisa sureli etkin atalet
@@ -117,17 +118,19 @@ def kiris(e, Fy, L, pay, k):
     if e.tip != "I" or (e.k.h - 2 * e.k.tf - 2 * e.r) / e.k.tw > 3.76 * math.sqrt(celik.E / Fy):
         r.neden = ["profil kompozit hesap için uygun değil"]
         return r
-    r.neden = uygunluk(k, e.k.tf)
     r.b = min(L / 4, pay)                                    # 12.4.1.1
     if r.b <= 0:
-        r.neden.append("kirişe döşeme oturmuyor")
+        r.neden = ["kirişe döşeme oturmuyor"]
         return r
+    r.neden = uygunluk(k, e.k.tf)
     r.n = int(L / 2 // k["ara"]) * int(k["sira"])
     SQ = r.n * stud(k)
     tam = min(Fy * e.k.A, 0.85 * fck * r.b * (h - hr))
     r.etkilesim = SQ / tam
     if r.etkilesim < EN_AZ_ETKILESIM:
         r.neden.append(f"stud sayısı az: gereken kuvvetin %{r.etkilesim * 100:.0f}'i aktarılıyor, en az %50 olmalı (12.4.1.3)")
+    if r.neden and k.get("onayli") and r.n and h > hr:        # stud'lar gercek (kismi) etkilesimle sayilir, uymayanlar yazilir
+        r.uymayan, r.neden = r.neden, []
     if r.neden:
         return r
     r.aktif = True
