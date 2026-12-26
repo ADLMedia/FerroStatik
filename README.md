@@ -69,6 +69,7 @@ flowchart LR
 | **Section trials** | Double-click a member to list alternative sections with estimated utilisation, deflection and weight change, then re-run the analysis. The Tekla model stays unchanged. |
 | **Moment end plates** | Bolts with prying, end plate, column flange and web, panel zone and flange welds (EN 1993-1-8 T-stub, Turkish steel code). |
 | **Column bases** | Base plate, anchors and concrete under biaxial moment with overstrength-amplified earthquake forces; required square footing size. |
+| **Claude side chat** | Optional. Enter loads and ask about results in plain language; the program does all calculations and every load change needs confirmation. Uses an installed Claude Code or an API key. |
 | **Composite beams** | Optional shear-stud design of simply supported floor beams: partial interaction, detailing rules and the bare-steel construction stage. |
 | **Serviceability** | Vertical deflection limits, seismic storey drift (TBDY 4.9.1) and wind sway for information. |
 | **Bolts** | Shear, bearing, tension and net-section rupture at pinned member ends for a user-selected bolt class, with overstrength-amplified seismic forces. |

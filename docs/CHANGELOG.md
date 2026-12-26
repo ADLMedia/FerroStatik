@@ -5,6 +5,7 @@ Bu dosya **FerroStatik** projesindeki önemli değişiklikleri [Keep a Changelog
 ## [Unreleased]
 
 ### Eklenenler (Added)
+- **Claude sohbeti:** Yükler yazıyla girilebilir, analiz çalıştırılabilir ve sonuçlar sorulabilir. Yük değişikliği ekranda onaylanmadan uygulanmaz. Claude aboneliği (kurulu Claude Code) veya API anahtarı kullanılır; program sohbetsiz de çalışır.
 - **Kolon ayağı kontrolü:** Taban plakası, ankraj ve beton (ÇYTHYE 13.7–13.8, TS EN 1992-4) iki yönlü momentle hesaplanır; deprem D ile büyütülür. Zemin bilgisi girilirse gereken kare temel boyutu bulunur. Levha eğilmesi SCI P398 Örnek E.1 ile sınandı.
 - **Alın levhası kontrolü:** Moment aktaran cıvatalı uçlarda cıvata, levha, kolon başlığı ve gövdesi, başlık kaynağı hesaplanır (TS EN 1993-1-8 T parçası, ÇYTHYE Bölüm 13). Çekme bölgesi SCI P398 Örnek C.1 ile sınandı.
 - **Profil deneme:** Çubuğa veya sonuç satırına çift tıklanınca aday profiller tahmini doluluk, sehim ve ağırlık farkıyla listelenir. Seçilen profil hesapta değişir ve analiz yenilenir; Tekla modeli değişmez.

@@ -235,12 +235,19 @@ class Diger(unittest.TestCase):
         self.assertEqual(re.findall(r"\.(Insert|Modify|Delete|CommitChanges|SetCurrentTransformationPlane|SetUserProperty|SetReportProperty|Save\w*)\s*\(", s.replace("File.Delete(", "")), [])
 
     def test_program_internete_cikmaz(self):
-        """Tek istisna afad.py: kullanici dugmeye basinca yalniz koordinati AFAD'a sorar."""
+        """Iki istisna. afad.py: kullanici dugmeye basinca yalniz koordinati AFAD'a sorar. sohbet/baglanti.py: kullanici soru yazinca Claude."""
         for y in (KOK / "ferrostatik").rglob("*.py"):
             if y.name == "afad.py":
                 self.assertEqual(set(re.findall(r"https?://[^/\"']+", y.read_text(encoding="utf-8"))), {"https://tdth.afad.gov.tr"})
                 continue
-            self.assertNotRegex(y.read_text(encoding="utf-8"), r"(?m)^\s*(import|from)\s+(requests|urllib|http|httpx|aiohttp|socket)\b", y.name)
+            m = y.read_text(encoding="utf-8")
+            if y.name == "baglanti.py":                      # kendi sunucusu yalniz bu bilgisayara acik; disari yalniz anthropic paketi ya da `claude` cikar
+                self.assertEqual(re.findall(r"(?m)^\s*(?:import|from)\s+((?:requests|urllib|http|httpx|aiohttp|socket)\S*)", m), ["http.server"])
+                self.assertEqual(set(re.findall(r"https?://[^/\"':{]+", m)), {"http://127.0.0.1"})
+                self.assertEqual(re.findall(r'Dinle\(\("([^"]+)"', m), ["127.0.0.1"])
+                continue
+            self.assertNotRegex(m, r"(?m)^\s*(import|from)\s+anthropic\b", y.name)
+            self.assertNotRegex(m, r"(?m)^\s*(import|from)\s+(requests|urllib|http|httpx|aiohttp|socket)\b", y.name)
 
 
 if __name__ == "__main__":

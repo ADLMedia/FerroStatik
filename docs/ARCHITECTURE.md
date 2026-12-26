@@ -20,6 +20,7 @@ Tekla ──StatikBridge.exe──> model.jsonl ──> model/ ──> loads/ + 
 | `ferrostatik/sehim.py` | Vertical deflection checks. |
 | `ferrostatik/birlesim.py`, `codes/tparca.py` | Moment end plates: geometry from the model, equivalent T-stub resistances. |
 | `ferrostatik/taban.py`, `codes/ankraj.py` | Column bases: plastic equilibrium, plate yield lines, concrete failure modes, footing size. |
+| `ferrostatik/sohbet/`, `ui/sohbet.py` | Claude side chat: one tool list, two connections (installed `claude` command or API key). Load changes need the user's confirmation. |
 | `ferrostatik/civata.py` | Bolt checks at pinned member ends. |
 | `ferrostatik/kapasite.py` | Largest live load a floor can carry. |
 | `ferrostatik/afad.py` | SS and S1 from the AFAD hazard map: by coordinates or from a downloaded PDF report. |
@@ -29,7 +30,7 @@ Tekla ──StatikBridge.exe──> model.jsonl ──> model/ ──> loads/ + 
 
 ## Design rules
 1. **Tekla is read-only.** A test guards the bridge source.
-2. **No network access, with one exception.** `afad.py` sends the coordinates typed by the user to `tdth.afad.gov.tr` when the button is pressed. A test rejects network imports everywhere else inside `ferrostatik/`.
+2. **No network access, with two exceptions.** `sohbet/baglanti.py` talks to Claude only when the user sends a chat message; project summaries requested by the tools are included, the model file is not. Its tool server listens on 127.0.0.1 with a random token. `afad.py` sends the coordinates typed by the user to `tdth.afad.gov.tr` when the button is pressed. A test rejects network imports everywhere else inside `ferrostatik/`.
 3. **Nothing is assumed silently.** Missing input stops the analysis; every assumption is listed in the summary.
 4. **Equilibrium is mandatory.** If loads and reactions differ, no result is shown.
 5. Units are N and mm internally.

@@ -29,6 +29,7 @@ from ..tahkik import tahkik
 from .hesap import Kutu, SonucPaneli, YukPaneli, oklar, sekil_cizgi, yaz
 from .profil import ProfilSec
 from .sahne import RENK, Sahne, bicim
+from .sohbet import Sohbet
 
 TUR = {"kolon": "Kolon", "dikme": "Dikme (boru)", "kiris": "Kiriş", "makas": "Eğimli kiriş / makas", "asik": "Aşık", "kusak": "Cephe kuşağı", "capraz": "Çapraz", "boru": "Yatay boru", "levha": "Levha ve küçük parça"}
 UC = {"rijit": "Rijit", "mafsal": "Mafsal", "mesnet": "Mesnet", "bos": "Boşta"}
@@ -201,6 +202,9 @@ class Pencere(QMainWindow):
         self.yukler.goster.connect(self.yuk_goster)
         e = self._dok("Yükler", self.yukler, Qt.DockWidgetArea.RightDockWidgetArea)
         self.tabifyDockWidget(e, d)
+        self.sohbet = Sohbet(self)
+        self.dok_sohbet = self._dok("Claude", self.sohbet, Qt.DockWidgetArea.RightDockWidgetArea)
+        self.tabifyDockWidget(d, self.dok_sohbet)
         self.dok_parca = d
         e.raise_()
         self.dok_yuk = e
@@ -223,6 +227,10 @@ class Pencere(QMainWindow):
         self.sonuclar.sec.connect(self.sonuc_git)
         self.sonuclar.profil.connect(lambda i: QTimer.singleShot(0, lambda: self.profil_degis(i)))
         self.dok_sonuc = self._dok("Sonuçlar", self.sonuclar, Qt.DockWidgetArea.BottomDockWidgetArea)
+
+    def closeEvent(self, e):
+        self.sohbet.kapat()
+        super().closeEvent(e)
 
     def showEvent(self, e):
         super().showEvent(e)
@@ -346,6 +354,7 @@ class Pencere(QMainWindow):
         self.calis(lambda: self._hazirla(paylas.ac(yol)), bitti, "Proje dosyası açılıyor…")
 
     def goster(self, r):
+        self.sohbet.sifirla()                                # yeni model: eski projenin bilgileri tasinmasin
         self.proje, u, self.oturum = r
         i = self.proje.ham.info
         self.setWindowTitle(f"FerroStatik – {i['name'].removesuffix('.db1')}")

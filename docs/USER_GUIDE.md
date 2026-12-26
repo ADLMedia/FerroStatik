@@ -81,7 +81,16 @@ Yükler bölümünde **Beton sınıfı** seçilirse her kolonun taban plakası v
 - **Zemin dayanımı, temel kalınlığı ve derinliği** birlikte girilirse gereken kare temel boyutu çıkar. Bağ kirişi ve komşu temel hesaba katılmaz.
 - Aynı değerler bütün kolonlara uygulanır.
 
-## 9. Hesaba katılmayanlar
+## 9. Claude sohbeti
+Sağdaki **Claude** sekmesine istediğinizi yazın. Örnek: “Çatıya 75 kg/m² kar koy ve analiz et”, “Hangi kolonlar kurtarmıyor, neden?”
+- Hesabı program yapar; Claude programın araçlarını çağırır ve sonucu anlatır.
+- Yük değişikliği eski ve yeni değerle gösterilir, **Uygula** denmeden geçmez.
+- **Claude aboneliği:** Bilgisayarda Claude Code kurulu olmalı ve bir kez giriş yapılmalıdır. Kullanım abonelik limitinden düşer.
+- **API anahtarı:** `pip install anthropic` gerekir. Anahtar Windows Kimlik Bilgisi Yöneticisi'nde saklanır; ücret anahtar sahibine yazılır.
+- Sorunuz ve araçların okuduğu proje özetleri (ad, profiller, yükler, sonuçlar) Anthropic'e gönderilir. Model dosyası gönderilmez. Sohbet kullanılmazsa hiçbir şey gönderilmez.
+- **Durdur**, sohbeti kapatır; sonraki soru yeni sohbettir. Sohbet kaydedilmez.
+
+## 10. Hesaba katılmayanlar
 - Alın levhası başlık kaynağı dışındaki kaynaklar, mafsallı uçların ve çaprazların levhaları
 - Temel ve ayak donatısı, bağ kirişleri, zemin oturması; I ve kutu dışındaki kolonların ayakları
 - TBDY Bölüm 9'un enkesit, ek ve birleşim detayı kuralları
@@ -92,7 +101,7 @@ Yükler bölümünde **Beton sınıfı** seçilirse her kolonun taban plakası v
 - Çatı ve cephe kenar şeritlerindeki yüksek rüzgâr emmesi; kaplamanın kuşakları yandan tutması
 - Yalnız çekmeye çalışan çaprazlar, seçenek işaretlenmezse basınçta da çalışır kabul edilir; ilgili çubukta uyarı yazılır. SAP2000 dosyasında çaprazlar her zaman iki yönde çalışır
 
-## 10. Paylaşma ve SAP2000
+## 11. Paylaşma ve SAP2000
 - **Dosyaya kaydet** tek bir `.fstatik` dosyası üretir. Dosyada bilgisayar yolları yer almaz, ancak modelin kendisi yer alır.
 - **SAP2000'e aktar** `.s2k` dosyası yazar. Deprem yükü bu dosyada yoktur.
 

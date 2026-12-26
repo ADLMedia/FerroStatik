@@ -116,8 +116,8 @@ class Afad(unittest.TestCase):
         Path(yol).write_bytes(b)
 
     def test_pdf(self):
-        from PySide6.QtGui import QGuiApplication
-        self.app = QGuiApplication.instance() or QGuiApplication([])
+        from PySide6.QtWidgets import QApplication       # pencereli testlerle ayni surecte calisir
+        self.app = QApplication.instance() or QApplication([])
         with tempfile.TemporaryDirectory() as d:             # reddedilen dosya da kilitli kalmamali, yoksa klasor silinemez
             self._pdf(f"{d}/a.pdf", ["Duzey DD-2", "SS = 0.496  S1 = 0.131"])
             self._pdf(f"{d}/bos.pdf", [])

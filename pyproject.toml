@@ -22,6 +22,7 @@ Issues = "https://github.com/ADLMedia/FerroStatik/issues"
 Changelog = "https://github.com/ADLMedia/FerroStatik/blob/main/docs/CHANGELOG.md"
 
 [project.optional-dependencies]
+chat = ["anthropic>=2.25"]
 dev = ["pyinstaller>=6.10.0"]
 
 [project.gui-scripts]

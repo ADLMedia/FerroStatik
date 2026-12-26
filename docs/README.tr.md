@@ -55,6 +55,7 @@ Sonraki açılışlarda `FerroStatik.bat` yeterlidir. Tekla modeliniz açıkken 
 | **Profil deneme** | Çubuğa çift tıklanınca aday profiller tahmini doluluk, sehim ve ağırlık farkıyla listelenir; seçilen profille analiz yenilenir. Tekla modeli değişmez. |
 | **Alın levhası** | Cıvata (kaldırma etkisiyle), levha, kolon başlığı ve gövdesi, kayma bölgesi ve başlık kaynağı (TS EN 1993-1-8 T parçası, ÇYTHYE). |
 | **Kolon ayağı** | Taban plakası, ankraj ve beton; iki yönlü moment ve D ile büyütülmüş deprem. Gereken kare temel boyutu. |
+| **Claude sohbeti** | İsteğe bağlı. Yükler yazıyla girilir, sonuçlar sorulur; hesabı program yapar, her yük değişikliği onay ister. Kurulu Claude Code veya API anahtarı kullanılır. |
 | **Stud'lu kiriş** | İki ucu mafsallı döşeme kirişlerinde isteğe bağlı kompozit hesap: kısmi etkileşim, detay koşulları ve beton dökülürken çelik kiriş kontrolü. |
 | **Sehim ve öteleme** | Düşey sehim sınırları, depremde kat ötelemesi (TBDY 4.9.1), rüzgârda bilgi amaçlı öteleme. |
 | **Cıvata** | Mafsallı uçlarda, seçilen cıvata sınıfıyla kesme, delik ezilmesi, çekme ve delikli kesitte kopma. |
