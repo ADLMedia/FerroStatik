@@ -418,7 +418,7 @@ def analiz(M, h, y, ilerle=lambda s: None, B=None) -> Sonuc:
     s.varsayim += [f"{n} parça (hazır merdiven vb.) hesaba girmedi; ağırlıkları ve taşıdıkları yük elle eklenmeli."] * bool(n)
     n = len(M.haric) - n
     s.varsayim += [f"{n} kaplama paneli çubuk sayılmadı; ağırlıkları “Kaplama ağırlığı” kutusuna girilen değerle hesaba girer."] * bool(n)
-    s.varsayim += ["Alın levhası, taban plakası ve ankraj, cıvata ve beton sınıfı seçilirse kontrol edilir; diğer levha ve kaynaklar ile temel donatısı kontrol edilmiyor. TBDY Bölüm 9'dan yalnız kolonların D ile büyütülmüş eksenel kuvveti ve cıvata kuvvetleri kullanılıyor; enkesit sınırları, ek ve birleşim detayı kuralları kontrol edilmiyor."]
+    s.varsayim += ["Alın levhası, taban plakası ve ankraj, cıvata ve beton sınıfı seçilirse kontrol edilir; mafsallı kiriş ve aşık uçlarının levha ve kaynakları ile temel donatısı kontrol edilmiyor. TBDY Bölüm 9'un detay kuralları “Deprem detayı” tablosunda ayrıca yazılır, doluluk oranına katılmaz."]
     return s
 
 

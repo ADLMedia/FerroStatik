@@ -84,7 +84,23 @@ Yükler bölümünde cıvata sınıfı seçilirse **Alın levhası** sekmesi mom
 - Tekla'da tek tarafa girilmiş kaynak tek taraflı sayılır.
 - Alın levhasıyla uçtan bağlanan borulara, birden çok levhalı uçlara ve kesme kuvveti baskın uçlara bakılmaz; sayıları tablonun altında yazar.
 
-## 9. Kolon ayağı ve temel
+## 9. Deprem detayı
+**Deprem detayı** sekmesi TBDY 2018 Bölüm 9'un kuvvetten bağımsız kurallarını listeler. Yalnız depremi taşıyan çerçeve ve çaprazlara bakılır; konsol ve parapet girmez. Sonuçlar doluluk oranına katılmaz, ayrı değerlendirilir.
+
+| Kural | Madde |
+|---|---|
+| Enkesit incelik sınırları, çelik sınıfı | 9.2.7 (Tablo 9.3), 9.2.3.1 |
+| Kirişte yanal destek aralığı | 9.2.8.1 |
+| Çapraz narinliği, K çapraz, yalnız çekmeye çalışan çapraz | 9.6.3, 9.6.4, 9.7.3, 9.7.4 |
+| Birleşimin, kirişin olası momentini taşıması | 9.3.4.1, 9.4.2.1 |
+| Kolonda süreklilik levhası ve kalınlığı | 9.3.4.3 |
+| Kolon ekinin kirişe uzaklığı | 9.2.10.1 |
+| Kolonun kirişten güçlü olması (süneklik düzeyi yüksek) | 9.3.2 |
+| Cıvata sınıfı | 9.2.3.2 |
+
+Süneklik düzeyi girilen R katsayısından alınır: 4 ve altı sınırlı, üstü yüksek (Tablo 4.1). Eğik makasta R, kirişin yakın olduğu yönden okunur.
+
+## 10. Kolon ayağı ve temel
 Yükler bölümünde **Beton sınıfı** seçilirse her kolonun taban plakası ve ankrajı kontrol edilir.
 - **Ankraj çeliği** projedeki sınıftır (8.8, 10.9 gibi). Seçilmezse Tekla'daki malzeme kullanılır; Tekla'da çoğu zaman gerçek ankraj sınıfı yazmaz.
 - **Beton ayak X ve Y** kenar uzaklığını belirler. Boşsa modeldeki beton parça kullanılır; o da yoksa kenar etkisine bakılmaz ve bu belirtilir.
@@ -92,7 +108,7 @@ Yükler bölümünde **Beton sınıfı** seçilirse her kolonun taban plakası v
 - **Zemin dayanımı, temel kalınlığı ve derinliği** birlikte girilirse gereken kare temel boyutu çıkar. Bağ kirişi ve komşu temel hesaba katılmaz.
 - Aynı değerler bütün kolonlara uygulanır.
 
-## 10. Claude sohbeti
+## 11. Claude sohbeti
 Sağdaki **Claude** sekmesine istediğinizi yazın. Örnek: “Çatıya 75 kg/m² kar koy ve analiz et”, “Hangi kolonlar kurtarmıyor, neden?”
 - Hesabı program yapar; Claude programın araçlarını çağırır ve sonucu anlatır.
 - Yük değişikliği eski ve yeni değerle gösterilir, **Uygula** denmeden geçmez.
@@ -101,10 +117,10 @@ Sağdaki **Claude** sekmesine istediğinizi yazın. Örnek: “Çatıya 75 kg/m�
 - Sorunuz ve araçların okuduğu proje özetleri (ad, profiller, yükler, sonuçlar) Anthropic'e gönderilir. Model dosyası gönderilmez. Sohbet kullanılmazsa hiçbir şey gönderilmez.
 - **Durdur**, sohbeti kapatır; sonraki soru yeni sohbettir. Sohbet kaydedilmez.
 
-## 11. Hesaba katılmayanlar
+## 12. Hesaba katılmayanlar
 - Kiriş ve aşıkların mafsallı uçlarındaki levha ve kaynaklar; guselerin birleştiği kolon gövdesi ve boru cidarının yerel eğilmesi
 - Temel ve ayak donatısı, bağ kirişleri, zemin oturması; I ve kutu dışındaki kolonların ayakları
-- TBDY Bölüm 9'un enkesit, ek ve birleşim detayı kuralları
+- TBDY Bölüm 9'da: kolon ve kiriş eklerinin dayanımı, Ek 9B'nin denenmiş birleşim detayları, V çaprazın kirişe verdiği dengelenmemiş kuvvet, yüksek süneklikte mekanizma kuvvetleri (9.6.2) ve dışmerkez çaprazlar (9.8)
 - Kaplamanın tutmadığı Z aşıklar ve bindirmeli (üst üste geçen) Z aşığın ek yerindeki dayanım artışı; C ve Z profilde mesnette gövde ezilmesi ve soğuk şekillendirme dayanım artışı
 - Sürekli veya rijit uçlu kirişlerde kompozit çalışma, betonun sünmesi ve çatı kaplamasının diyafram etkisi
 - Eğilme etkisindeki başlıkta cıvata deliği kaybı ve çubuk burulması
@@ -112,7 +128,7 @@ Sağdaki **Claude** sekmesine istediğinizi yazın. Örnek: “Çatıya 75 kg/m�
 - Kaplama vidaları, saçak altındaki rüzgâr basıncı, parapetin emmeyi azaltması; kaplamanın kuşakları yandan tutması
 - Yalnız çekmeye çalışan çaprazlar, seçenek işaretlenmezse basınçta da çalışır kabul edilir; ilgili çubukta uyarı yazılır. SAP2000 dosyasında çaprazlar her zaman iki yönde çalışır
 
-## 12. Paylaşma ve SAP2000
+## 13. Paylaşma ve SAP2000
 - **Dosyaya kaydet** tek bir `.fstatik` dosyası üretir. Dosyada bilgisayar yolları yer almaz, ancak modelin kendisi yer alır.
 - **SAP2000'e aktar** `.s2k` dosyası yazar. Deprem yükü bu dosyada yoktur.
 

@@ -38,6 +38,7 @@ class Birlesim:
     Mp: float                                                # kirisin olasi plastik momenti kNm
     notlar: list = field(default_factory=list)
     yer: tuple = ()
+    kolon: tuple = ()                                        # TBDY 9.3.4.3: (tcf, bbf, tbf, Fyb, Fyc, sureklilik levhasi kalinligi; yoksa 0, tek yandaysa -1)
 
 
 def _kaynak(h):
@@ -159,6 +160,20 @@ def _kiris_tarafi(M, h, c, e, k, lev, n, y, z, o, P0, P1):
     return B, G
 
 
+def _ciftle(engel):
+    """Govdenin iki yanina ayri ayri konmus karsilikli berkitmeler tek berkitme sayilir."""
+    out, kalan = [v for v in engel if min(v[2], v[3]) > 0], [v for v in engel if min(v[2], v[3]) <= 0 < max(v[2], v[3])]
+    while kalan:
+        a = kalan.pop()
+        es = [b for b in kalan if abs(a[0] - b[0]) < 15 and (a[2] > 0) != (b[2] > 0)]
+        if es:
+            b = min(es, key=lambda b: abs(a[0] - b[0]))
+            kalan.remove(b)
+            a = ((a[0] + b[0]) / 2, min(a[1], b[1]), max(a[2], b[2]), max(a[3], b[3]), min(a[4], b[4]))
+        out.append(a)
+    return sorted(out, key=lambda v: -v[0])
+
+
 def _kolon_tarafi(M, h, i2, n, y, o, z, zs, w):
     """Kolonun T parcasi verileri; basliga baglanmiyorsa _Atla."""
     c = M.cubuklar[i2]
@@ -186,7 +201,7 @@ def _kolon_tarafi(M, h, i2, n, y, o, z, zs, w):
             sol = min(-a[1], ks.b / 2) - ks.tw / 2 if -a[1] > ks.tw else 0.0
             engel.append((q, float(b[0] - a[0]), gen, sol, celik.akma(r["m"], float(b[0] - a[0])) or 235.0))
     uc = sorted((zk(c.a), zk(c.b)))
-    return c, e, engel, uc
+    return c, e, _ciftle(engel), uc
 
 
 def _destek(h, L, i2, lev, n, y, w, d):
@@ -362,7 +377,13 @@ def _bir(M, h, s, i, k, L, q, Ed, w_, Fub, sinif, dis_disarida):
         Md = min(v[4] for v in en if v[4] > 0)
     Fy = celik.akma(c.malzeme, e.k.tf) or 235.0              # TBDY Denk. 9B.1 ve Tablo 9.2
     Mp = min((Fy + _FU.get(celik.akma(c.malzeme, 10), 360.0)) / (2 * Fy), 1.2) * (1.4 if Fy <= 235 else 1.3 if Fy <= 275 else 1.25) * Fy * e.k.Wply
-    return Birlesim(i, k, i2, f"{kp_.split('*')[0]}", f"{nb}M{d:.0f}", oran, neden, s.birlesim[b_][0], M_ / 1e6, Md / 1e6, float(V[b_]) / 1e3, float(Nt[b_]) / 1e3, Mp / 1e6, list(dict.fromkeys(notlar)), tuple(o)), pn
+    sur = ()
+    if kol:
+        dis = [max(B, key=lambda v: v[0]), min(B, key=lambda v: v[0])]
+        yakin = [[v for v in kol[2] if abs(v[0] - q[0]) < q[1] / 2 + v[1] / 2 + 25] for q in dis]
+        ber = [max((v[1] for v in L_ if min(v[2], v[3]) > 0), default=-1.0 if L_ else 0.0) for L_ in yakin]
+        sur = (kol[1].k.tf, max(q[2] for q in dis), max(q[1] for q in dis), Fy, celik.akma(kol[0].malzeme, kol[1].k.tf) or 235.0, min(ber))
+    return Birlesim(i, k, i2, f"{kp_.split('*')[0]}", f"{nb}M{d:.0f}", oran, neden, s.birlesim[b_][0], M_ / 1e6, Md / 1e6, float(V[b_]) / 1e3, float(Nt[b_]) / 1e3, Mp / 1e6, list(dict.fromkeys(notlar)), tuple(o), sur), pn
 
 
 def _plastik(bas, gv, e, Fy):

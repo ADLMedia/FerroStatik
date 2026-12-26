@@ -20,6 +20,7 @@ Tekla ──StatikBridge.exe──> model.jsonl ──> model/ ──> loads/ + 
 | `ferrostatik/sehim.py` | Vertical deflection checks. |
 | `ferrostatik/birlesim.py`, `codes/tparca.py` | Moment end plates: geometry from the model, equivalent T-stub resistances. |
 | `ferrostatik/baglanti.py` | Gusset and tongue plates of braces: load path from the model, Whitmore section, block shear, buckling with lap eccentricity, weld groups. |
+| `ferrostatik/detay.py` | Seismic detailing rules of TBDY 2018 Chapter 9 (section limits, bracing, continuity plates, splices). |
 | `ferrostatik/taban.py`, `codes/ankraj.py` | Column bases: plastic equilibrium, plate yield lines, concrete failure modes, footing size. |
 | `ferrostatik/sohbet/`, `ui/sohbet.py` | Claude side chat: one tool list, two connections (installed `claude` command or API key). Load changes need the user's confirmation. |
 | `ferrostatik/civata.py` | Bolt checks at pinned member ends. |

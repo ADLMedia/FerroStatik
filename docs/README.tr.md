@@ -54,6 +54,7 @@ Sonraki açılışlarda `FerroStatik.bat` yeterlidir. Tekla modeliniz açıkken 
 | **Proje dosyası (`.fstatik`)** | Model, seçimler ve yükler tek dosyada. Tekla olmayan bilgisayarda açılır. Bilgisayar yolları yazılmaz. |
 | **Profil deneme** | Çubuğa çift tıklanınca aday profiller tahmini doluluk, sehim ve ağırlık farkıyla listelenir; seçilen profille analiz yenilenir. Tekla modeli değişmez. |
 | **Alın levhası** | Cıvata (kaldırma etkisiyle), levha, kolon başlığı ve gövdesi, kayma bölgesi ve başlık kaynağı (TS EN 1993-1-8 T parçası, ÇYTHYE). |
+| **Deprem detayı** | TBDY Bölüm 9: enkesit sınırları, narinlik, yanal destek, süreklilik levhası, kolon eki, güçlü kolon. |
 | **Guse levhaları** | Akma, kopma, blok kırılma, kaçıklıkla burkulma, çubuk ucu ve kaynaklar (ÇYTHYE); modelde kaynağı unutulmuş kenarları bildirir. |
 | **Kolon ayağı** | Taban plakası, ankraj ve beton; iki yönlü moment ve D ile büyütülmüş deprem. Gereken kare temel boyutu. |
 | **Claude sohbeti** | İsteğe bağlı. Yükler yazıyla girilir, sonuçlar sorulur; hesabı program yapar, her yük değişikliği onay ister. Kurulu Claude Code veya API anahtarı kullanılır. |

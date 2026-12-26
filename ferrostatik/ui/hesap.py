@@ -390,7 +390,7 @@ class SonucPaneli(QWidget):
         self.kesit = _tablo(["Parça", "Profil", "Doluluk", "Belirleyen", "Birleşim", "Narinlik λ", "Eksenel kN", "My kNm", "Mz kNm", "Adet"])
         self.sekme.addTab(self.kesit, "Kesit kontrolü")
         self.ek_tablo = {}
-        for ad in ("Sehim", "Cıvata", "Alın levhası", "Guse levhaları", "Kolon ayağı", "Kat ötelemesi"):
+        for ad in ("Sehim", "Cıvata", "Alın levhası", "Guse levhaları", "Deprem detayı", "Kolon ayağı", "Kat ötelemesi"):
             w = QWidget()
             g = QVBoxLayout(w)
             g.setContentsMargins(0, 0, 0, 0)
@@ -427,7 +427,7 @@ class SonucPaneli(QWidget):
         for t, n in self.ek_tablo.values():
             t.setRowCount(0)
             n.clear()
-        self.S, self.civ, self.bir, self.tab, self.bag = {}, [], [], [], []
+        self.S, self.civ, self.bir, self.tab, self.bag, self.det = {}, [], [], [], [], []
         self.setEnabled(False)
         if metin:
             self.ozet.setText(metin)
@@ -513,9 +513,9 @@ class SonucPaneli(QWidget):
         self.ozet.setText(self._ozet(s, M))
         self.sekme.setCurrentIndex(0)
 
-    def ek_kur(self, L, S, civ, bir=(), tab=(), bag=()):
+    def ek_kur(self, L, S, civ, bir=(), tab=(), bag=(), det=()):
         """Sehim, civata ve oteleme sekmeleri; L: rapor.Tablo listesi."""
-        self.S, self.civ, self.bir, self.tab, self.bag = S, civ, bir, tab, bag
+        self.S, self.civ, self.bir, self.tab, self.bag, self.det = S, civ, bir, tab, bag, det
         for q in L:
             if q.ad not in self.ek_tablo:
                 continue
@@ -648,6 +648,9 @@ class SonucPaneli(QWidget):
         for q in self.tab:
             if q.cubuk == i:
                 on += f"<br><b>Kolon ayağı: {yaz(q.oran)}</b> – {q.levha}, {q.ankraj}, {q.neden[0].lower() + q.neden[1:]}" + (f"<br>Ankraj çekmesi {yaz(q.T, 0)} kN; donatıyla taşınırsa gereken alan {yaz(q.As, 0)} mm²" if q.As else "") + "".join(f"<br>⚠ {n}" for n in q.notlar)
+        k = [q for q in self.det if q.cubuk == i and q.oran > 1]
+        if k:
+            on += "<br><br><b>Deprem detayı</b>" + "".join(dict.fromkeys(f"<br>⚠ {q.kural}: {q.deger}, sınır {q.sinir} (TBDY {q.madde})" for q in k))
         ad = {"cekme": ("Çekme", "kN"), "basinc": ("Basınç", "kN"), "V": ("Kesme", "kN"), "My": ("Moment My", "kNm"), "Mz": ("Moment Mz", "kNm")}
         return on + "<br><br><b>En büyük kuvvetler</b><br>" + "<br>".join(f"{ad[a][0]}: {yaz(v, 1)} {ad[a][1]}  <span style='color:#8793a5'>{b}</span>" for a, (v, b) in z.items() if v >= 0.05)
 

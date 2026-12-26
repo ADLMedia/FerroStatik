@@ -125,6 +125,25 @@ def baglanti(L, say, M):
     return t
 
 
+def detay(L, say, M, d):
+    t = Tablo("Deprem detayı", ["Kural", "TBDY", "Parça", "Profil", "Değer", "Sınır", "Oran", "Sonuç", "Adet"])
+    g = {}
+    for x in L:
+        c = M.cubuklar[x.cubuk]
+        g.setdefault((x.kural, x.madde, c.ad or "Adsız", c.profil), []).append((x.oran, x.cubuk, x))
+    for k, v in g.items():
+        o, i, x = max(v, key=lambda q: q[0])
+        t.satir.append((o, i, [*k, x.deger, x.sinir, yaz(o) if o < 9.9 else "–", "Uygun" if o <= 1 else "Uymuyor", _adet(v)]))
+    t.satir.sort(key=lambda q: -q[0])
+    ad = lambda R: "yüksek" if R > 4 else "sınırlı"
+    t.not_ = (f"Süneklik düzeyi R katsayısından alındı (Tablo 4.1): X yönü {ad(d['Rx'])}, Y yönü {ad(d['Ry'])}. " + ("Karma sistemde moment aktaran çerçeve sınırlı olabilir; burada hepsine yüksek düzeyin sınırı uygulandı. " if max(d["Rx"], d["Ry"]) in (5, 6) else "")
+              + "Bunlar dayanım değil detay kurallarıdır; deprem taşıyan çerçeve ve çaprazlara bakılır. Birleşim levhasının denenmiş detay koşulu (Ek 9B), kaynak türü, cıvata önçekmesi, eklerin dayanımı"
+              + (", çaprazların mekanizma kuvvetleri (9.6.2) ve net kesiti (9.6.3.4)" if max(d["Rx"], d["Ry"]) > 4 else "") + " kontrol edilmez.")
+    if say:
+        t.not_ += " Bakılmayanlar: " + "; ".join(f"{k} ({n})" for k, n in sorted(say.items(), key=lambda q: -q[1])) + "."
+    return t
+
+
 def taban(L, say, M, y):
     t = Tablo("Kolon ayağı", ["Kolon", "Profil", "Taban plakası", "Ankraj", "Oran", "Belirleyen", "Birleşim", "N kN", "M kNm", "V kN", "Ankraj çekmesi kN", "Donatısız beton", "Kare temel m", "Adet"])
     if not (y or {}).get("fck"):
@@ -183,9 +202,9 @@ def otele(s, M):
     return t
 
 
-def tablolar(p, s, T, S, civ, bir=None, tab=None, bag=None):
+def tablolar(p, s, T, S, civ, bir=None, tab=None, bag=None, det=None):
     M = p.model
-    return [kesit(T, M), sehim(S, M), civata(*civ, M, p.yukler["civata"].get("sinif"), p.yukler["civata"].get("dis_disarida")), *([alin(*bir, M, p.yukler["civata"].get("sinif"))] if bir else []), *([baglanti(*bag, M)] if bag else []), *([taban(*tab, M, p.yukler.get("taban"))] if tab else []), otele(s, M)]
+    return [kesit(T, M), sehim(S, M), civata(*civ, M, p.yukler["civata"].get("sinif"), p.yukler["civata"].get("dis_disarida")), *([alin(*bir, M, p.yukler["civata"].get("sinif"))] if bir else []), *([baglanti(*bag, M)] if bag else []), *([detay(*det, M, p.yukler["deprem"])] if det and s.deprem else []), *([taban(*tab, M, p.yukler.get("taban"))] if tab else []), otele(s, M)]
 
 
 def mesnet(s, M):

@@ -7,6 +7,7 @@ Bu dosya **FerroStatik** projesindeki önemli değişiklikleri [Keep a Changelog
 ### Eklenenler (Added)
 - **Analiz et düğmesi** üst araç çubuğunda ve her zaman görünür (F5). Eksik bilgi varsa hangisi olduğu yazılır.
 - **Claude sohbeti:** Yükler yazıyla girilebilir, analiz çalıştırılabilir ve sonuçlar sorulabilir. Yük değişikliği ekranda onaylanmadan uygulanmaz. Claude aboneliği (kurulu Claude Code) veya API anahtarı kullanılır; program sohbetsiz de çalışır.
+- **Deprem detayı tablosu:** TBDY 2018 Bölüm 9'un enkesit sınırları, çapraz narinliği ve düzeni, kirişte yanal destek, süreklilik levhası, kolon eki, güçlü kolon ve birleşim kapasitesi kuralları çerçeve elemanlarında kontrol edilir.
 - **Rüzgârda kenar şeritleri:** Çatının kenar, köşe ve mahya şeritleri ile cephe köşelerindeki yüksek emme, etki genişliği boyunca bölge bölge hesaplanır (TS EN 1991-1-4 Çizelge 7.1–7.4). Tek eğimli çatı ve mahyaya paralel rüzgâr kendi çizelgesini kullanır; küçük yüklenen alanda katsayı büyütülür.
 - **Z aşık kontrolü:** Kaplamanın tuttuğu dudaklı Z profiller TS EN 1993-1-3 10.1 ile hesaplanır ve 3B görünümde çizilir. Profil denemede `Z200x70x20x2` yazılabilir.
 - **İnce C profilin ataleti:** Tekla vermediğinde dudak dahil kesitten hesaplanır; sehimler buna göre değişir.
@@ -39,6 +40,7 @@ Bu dosya **FerroStatik** projesindeki önemli değişiklikleri [Keep a Changelog
 - **PDF rapor** ve sonuç tablolarının Excel'e aktarımı.
 
 ### Düzeltmeler (Fixed)
+- **Kolon berkitmeleri:** Gövdenin iki yanına ayrı parçalar olarak konmuş berkitmeler alın levhası hesabında tek berkitme sayılır; önceden dikkate alınmıyordu.
 - Sonuç satırına tıklayınca pencere büyüyüp ekrandan taşmıyor; 3B görünümün yakınlığı ve açısı da değişmiyor. Parçaya gitmek için “Seçilene yaklaş” düğmesi eklendi.
 - **Mod sayısı:** Deprem hesabı 40 modda duruyor, bazı iç kuvvetler %7'ye kadar sapıyordu. Artık en az 120 mod kullanılır.
 - **Kat diyaframı:** Döşeme, kolon düğümü yerine kendi düğümünün yüksekliğinden bağlanır.
