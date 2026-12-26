@@ -79,6 +79,7 @@ Yükler bölümünde cıvata sınıfı seçilirse **Alın levhası** sekmesi mom
 **Guse levhaları** sekmesi, levhayla bağlanan mafsallı çapraz, boru, köşebent ve U profil uçlarını listeler. Cıvata sınıfı gerekmez; cıvatanın kendisi **Cıvata** sekmesindedir.
 - Levhada akma, kopma, blok kırılma ve basınçta burkulma; çubuk ucunda kopma; çubuk–levha ve guse–mesnet kaynakları kontrol edilir.
 - Üst üste binen iki levhanın kaçıklığı, basınçta ek moment olarak hesaba katılır.
+- **Boru uç levhası:** Kutu profilin ucuna dik kaynaklı ve karşılıklı iki yanından cıvatalı levha T parçası olarak hesaplanır; kuvvetin yalnız cıvatalara bakan iki yüzden geçtiği kabul edilir. Cıvata sınıfı seçilmemişse cıvata katılmaz. Karşı levha hesaplanmaz.
 - Bir gusede birden çok çubuk birleşiyorsa mesnet kaynağına kuvvetleri birlikte verilir.
 - **Kaynaksız kenar:** Guse bir parçaya değiyor ama Tekla'da o kenara kaynak girilmemişse uyarı yazılır; o kenar da kaynaklanırsa çıkacak oran verilir.
 - Tekla'da tek tarafa girilmiş kaynak tek taraflı sayılır.
@@ -128,7 +129,7 @@ Sağdaki **Claude** sekmesine istediğinizi yazın. Örnek: “Çatıya 75 kg/m�
 - **Durdur**, sohbeti kapatır; sonraki soru yeni sohbettir. Sohbet kaydedilmez.
 
 ## 13. Hesaba katılmayanlar
-- Kiriş ve aşıkların mafsallı uçlarındaki levha ve kaynaklar; guselerin birleştiği kolon gövdesi ve boru cidarının yerel eğilmesi
+- Kiriş ve aşıkların mafsallı uçlarındaki levha ve kaynaklar; boru uç levhasının karşısındaki levha; guselerin birleştiği kolon gövdesi ve boru cidarının yerel eğilmesi
 - Temel ve ayak donatısı, bağ kirişleri, zemin oturması; I ve kutu dışındaki kolonların ayakları
 - TBDY Bölüm 9'da: kolon ve kiriş eklerinin dayanımı, Ek 9B'nin denenmiş birleşim detayları, V çaprazın kirişe verdiği dengelenmemiş kuvvet, yüksek süneklikte mekanizma kuvvetleri (9.6.2) ve dışmerkez çaprazlar (9.8)
 - Kaplamanın tutmadığı Z aşıklar ve bindirmeli (üst üste geçen) Z aşığın ek yerindeki dayanım artışı; C ve Z profilde mesnette gövde ezilmesi ve soğuk şekillendirme dayanım artışı

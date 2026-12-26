@@ -65,6 +65,42 @@ def ornek(guse_kaynak=(5, 5), komsu=False):
     return N(cubuklar={"c": c, "k": k}, bagsiz=set()), h
 
 
+class UcLevhasi(unittest.TestCase):
+    """RHS80x80x5, PL10 200x110, 2M16 (±70), 4 mm kaynak: m = 26.8, e = 30, leff = 110."""
+
+    def bak(self, N_, V=0.0, Fub=800.0, yer=((-10, 0, -70), (-10, 0, 70))):
+        M, h = ornek()
+        h.parts = {q: h.parts[q] for q in ("c", "k")}
+        h.parts["u"] = {"id": "u", "p": "PL10*110", "m": "S235JR", "min": [-10, -55, -100], "max": [0, 55, 100], "main": "c", "f": kutu(np.array([-10.0, -55, -100]), np.array([0.0, 55, 100]))}
+        h.welds = [{"a": "c", "b": "u", "s1": 4, "s2": 0}]
+        B = defaultdict(list, u=[{"real": True, "d": 16, "parts": ["u", "v"], "pos": [list(q) for q in yer], "dir": [1, 0, 0]}])
+        e = N(tip="M", k=N(h=80, b=80, tw=5, tf=5, A=1500.0))
+        s = N(birlesim=[("1.4G", {}, 0)], deprem=None)
+        return bg._alin(M, h, s, M.cubuklar["c"], 0, e, B, np.array([max(N_, 0.0)]), np.array([max(-N_, 0.0)]), np.array([V]), Fub)
+
+    def test_levha(self):
+        Mp, Ft = 0.9 * 235 * 110 * 100 / 4, 0.75 * 600 * math.pi * 64
+        el = min(4 * Mp / 26.8, (2 * Mp + 30 * 2 * Ft) / 56.8, 2 * Ft)
+        m = 70 - 40 - 0.8 * 4
+        F, neden = bg.t_parcasi(1, 0.0, m, 30.0, 110.0, 10.0, 235.0, Ft)
+        self.assertAlmostEqual(F, el, 3)
+        self.assertEqual(neden, "Uç levhası akması")
+        x = self.bak(40e3, Fub=400.0)                        # zayif civata: kaldirma etkisi belirler
+        self.assertAlmostEqual(x.dayanim, (2 * Mp + 30 * Ft) / 56.8 / 1e3, 3)
+        self.assertIn("kaldırma", x.neden)
+        self.assertIn(bg.SINIFSIZ, self.bak(40e3, Fub=None).notlar)
+
+    def test_kaynak(self):
+        x = self.bak(-30e3, 40e3)
+        self.assertEqual(x.neden, "Boru–uç levhası kaynağı")
+        self.assertAlmostEqual(x.oran, 50e3 / (0.75 * 0.6 * 360 * 0.7071 * 4 * 160), 6)
+
+    def test_duzen(self):
+        for yer in (((-10, 0, -70), (-10, 0, 90)), ((-10, 0, 70),), ((-10, 0, 0), (-10, 0, 70)), ((-10, 30, -70), (-10, 30, 70))):
+            with self.assertRaises(bg._Atla, msg=yer):
+                self.bak(1e3, yer=yer)
+
+
 class Uc(unittest.TestCase):
     def bak(self, F, **a):
         M, h = ornek(**a)

@@ -258,7 +258,7 @@ class Pencere(QMainWindow):
         self.dok_sonuc = self._dok("Sonuçlar", self.sonuclar, Qt.DockWidgetArea.BottomDockWidgetArea)
 
     def closeEvent(self, e):
-        self.sohbet.kapat()
+        self.sohbet.son()
         super().closeEvent(e)
 
     def showEvent(self, e):
@@ -651,7 +651,7 @@ class Pencere(QMainWindow):
                 T = tahkik(p.model, p.ham, s, p.kararlar["boy"]) if s.t2 else {}
                 sn, dis = y["civata"].get("sinif"), y["civata"].get("dis_disarida")
                 bir = birlesimler(p.model, p.ham, s, sn, dis)
-                return s, T, sehimler(p.model, p.ham, s), civatalar(p.model, p.ham, s, sn, dis), bir, tabanlar(p.model, p.ham, s, y.get("taban")), baglantilar(p.model, p.ham, s, T), detaylar(p.model, p.ham, s, T, bir[0], y["deprem"], sn)
+                return s, T, sehimler(p.model, p.ham, s), civatalar(p.model, p.ham, s, sn, dis), bir, tabanlar(p.model, p.ham, s, y.get("taban")), baglantilar(p.model, p.ham, s, T, sn), detaylar(p.model, p.ham, s, T, bir[0], y["deprem"], sn)
             except Oynak as x:
                 return x
 

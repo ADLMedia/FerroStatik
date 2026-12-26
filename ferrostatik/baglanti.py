@@ -12,7 +12,7 @@ from itertools import product
 import numpy as np
 
 from .birlesim import _kaynak
-from .civata import _FU, RY
+from .civata import _FU, FUB, RY
 from .codes import celik
 from .model.kur import _levha_normal
 from .tahkik import Boylar
@@ -20,6 +20,8 @@ from .tahkik import Boylar
 T30 = math.tan(math.radians(30))
 OLCUSUZ = "Kaynak ölçüsü modelde yazmıyor; bu uçlarda kaynağa bakılmadı."
 TEK = "Tekla'da tek tarafa girilmiş kaynak tek taraflı sayıldı; imalatta iki taraflı ise kaynak oranı yarıya iner."
+SINIFSIZ = "Cıvata sınıfı seçilmediği için boru uç levhasında yalnız levhanın akması ve kaynak kontrol edildi."
+KARSI = "Boru uç levhasının cıvatalandığı karşı levha ve onun kaynağı hesaplanmadı."
 K = 1.2                                                      # tek kenari tutulu, yana gidebilen levha
 E = 200000.0
 
@@ -39,6 +41,9 @@ class Baglanti:
     yer: tuple = ()
     ag: dict | None = None                                   # levha agi (ag.py) icin olculer ve kuvvet
     kenar: tuple = ()                                        # kaynaksiz degen kenar: (parca, simdiki kaynak orani, kaynaklanirsa)
+
+
+YOK = "eksen doğrultusunda levha yok"
 
 
 class _Atla(Exception):
@@ -302,7 +307,7 @@ def _uc(M, h, c, k, B):
     kayn = set(A)
     A.update(levhalar({j for b in bc for j in b["parts"]}, A))
     if not A:
-        raise _Atla("eksen doğrultusunda levha yok")
+        raise _Atla(YOK)
     if len(A) > 1:
         raise _Atla("birden çok levhayla bağlı")
     p1 = next(iter(A.values()))
@@ -360,8 +365,8 @@ def _boy(p, x, a, b, T):
     return max(float(np.mean(out)), 0.0)
 
 
-def baglantilar(M, h, s, T=None):
-    """([Baglanti], {neden: bakilmayan uc sayisi}). T: tahkik sonuclari; caprazin narinligi (burkulma kapasitesi) oradan alinir."""
+def baglantilar(M, h, s, T=None, sinif=None):
+    """([Baglanti], {neden: bakilmayan uc sayisi}). sinif: civata sinifi (yalniz boru uc levhasi icin). T: tahkik sonuclari; caprazin narinligi (burkulma kapasitesi) oradan alinir."""
     say, out, B, guse = defaultdict(int), [], defaultdict(list), defaultdict(list)
     for b in h.bolts:
         if b["real"] and b["pos"]:
@@ -393,6 +398,12 @@ def baglantilar(M, h, s, T=None):
                 out.append(x)
                 guse[g[0].id].append((x, *g))
             except _Atla as x:
+                if str(x) == YOK and e.tip == "M":
+                    try:
+                        out.append(_alin(M, h, s, c, k, e, B, *_talep(c, e, N, eN, i in capraz, T[i].lam if T and i in T else 0.0), V, FUB.get(sinif)))
+                        continue
+                    except _Atla as y:
+                        x = y
                 say[str(x)] += 1
     J = [j for j, r in h.parts.items() if r["f"]]
     h._kutu = J, np.array([h.parts[j]["min"] for j in J], float), np.array([h.parts[j]["max"] for j in J], float)
@@ -437,17 +448,94 @@ def _mesnet_kaynagi(M, h, s, L, B):
         x.N, x.dayanim = float(n if z[5][b] >= z[6][b] else -n) / 1e3, float(n / r[b]) / 1e3
 
 
+def _talep(c, e, N, eN, capraz, lam):
+    """En buyuk cekme ve basinc. TBDY 9.7.5: caprazin olasi cekme ve basinc dayanimi yeter."""
+    Nt, Nc = np.maximum(N + eN, 0), np.maximum(eN - N, 0)
+    Fy = celik.akma(c.malzeme, e.k.tw)
+    if capraz and Fy:
+        ust = RY * Fy * e.k.A
+        bas = min(ust, 1.14 * celik._fcr(math.pi**2 * E / lam**2, RY * Fy) * e.k.A) if lam > 1 else ust
+        Nt, Nc = np.minimum(Nt, np.maximum(ust, N)), np.minimum(Nc, np.maximum(1.1 * bas, -N))
+    return Nt, Nc
+
+
+def t_parcasi(n, aralik, m, ek, en, t, Fy, Ft):
+    """Borunun iki karsi yuzunun disinda n'er civata: toplam cekme dayanimi (N), belirleyen. EN 1993-1-8 Tablo 6.2; Ft: bir civatanin tasarim dayanimi, None: bilinmiyor."""
+    l = min(en, n * 2 * math.pi * m, n * (4 * m + 1.25 * ek), 2 * math.pi * m + (n - 1) * aralik, 4 * m + 1.25 * ek + (n - 1) * aralik)
+    Mp = 0.9 * Fy * l * t**2 / 4
+    R = [(4 * Mp / m, "Uç levhası akması")]
+    if Ft:
+        q = min(ek, 1.25 * m)
+        R += [((2 * Mp + q * 2 * n * Ft) / (m + q), "Uç levhası ve cıvata (kaldırma etkisiyle)"), (2 * n * Ft, "Cıvata çekmesi")]
+    return min(R)
+
+
+def _alin(M, h, s, c, k, e, B, Nt, Nc, V, Fub):
+    """Kutu profilin ucuna dik kaynakli, karsi iki yuzun disindan civatali levha."""
+    d, o = (c.yon, c.a) if k == 0 else (-c.yon, c.b)
+    Q = lambda r: np.array([q for f in r["f"] for l in f for q in l], float) - o
+    L = []
+    for j in _kaynak(h).get(c.id, {}):
+        if j in M.cubuklar or j not in h.parts or not h.parts[j]["f"]:
+            continue
+        n = _levha_normal(h.parts[j])
+        if n is not None and abs(n @ d) > 0.99 and abs(float((Q(h.parts[j]) @ d).mean())) < 60:
+            L.append(j)
+    if len(L) != 1:
+        raise _Atla(YOK)
+    j, r = L[0], h.parts[L[0]]
+    P = Q(r)
+    t, b = float(np.ptp(P @ d)), [q for q in B[j] if c.id not in q["parts"]]
+    if not b:
+        raise _Atla("boru uç levhasında cıvata yok")
+    C = np.array([q for v in b for q in v["pos"]], float) - o
+    y = c.yerel - (c.yerel @ d) * d
+    y /= np.linalg.norm(y)
+    y, z = y, np.cross(d, y)
+    K_ = Q(h.parts[c.id])
+    for u, w in ((y, z), (z, y)):                            # u: borudan civataya dogru
+        yari, eks = np.ptp(K_ @ u) / 2, (K_ @ u).max() / 2 + (K_ @ u).min() / 2
+        x = C @ u - eks
+        if (np.abs(x) > yari).all():
+            break
+    else:
+        raise _Atla("boru uç levhasında cıvata düzeni desteklenmiyor")
+    n = len(C) // 2
+    ew = (K_ @ w).max() / 2 + (K_ @ w).min() / 2
+    if (x > 0).sum() != n or len(C) != 2 * n or np.ptp(np.abs(x)) > 4 or abs(float((C @ w).mean()) - ew) > 4 or any(np.ptp(x[x * i > 0]) > 4 for i in (1, -1)):
+        raise _Atla("boru uç levhasında cıvata düzeni desteklenmiyor")
+    Fy, Fc = celik.akma(r["m"], t), celik.akma(c.malzeme, e.k.tw)
+    if not Fy or not Fc:
+        raise _Atla("levha malzemesi tanınmıyor")
+    a, dc = max(_kaynak(h)[c.id][j]), max(q["d"] for q in b)
+    kol = float(np.abs(x).mean())
+    m, ek = kol - yari - 0.8 * a, min(float((P @ u).max()) - eks, eks - float((P @ u).min())) - kol
+    if m <= 0 or ek <= 0:
+        raise _Atla("boru uç levhasında cıvata boruya ya da kenara çok yakın")
+    ara = float(np.ptp(C @ w)) / (n - 1) if n > 1 else 0.0
+    F, neden = t_parcasi(n, ara, m, ek, float(np.ptp(P @ w)), t, Fy, 0.75 * 0.75 * Fub * math.pi * dc**2 / 4 if Fub else None)
+    Fu, Fuc, l = _FU.get(celik.akma(r["m"], 10), 360.0), _FU.get(celik.akma(c.malzeme, 10), 360.0), float(np.ptp(K_ @ w))
+    Nm = np.maximum(Nt, Nc)
+    R = [(Nt / F, neden, Nt), (Nt / (0.9 * Fc * 2 * l * e.k.tw), "Boru cidarı (cıvata tarafındaki iki yüz)", Nt)]   # kuvvet civatalara bakan iki yuzden gecer
+    notlar = [KARSI] + ([] if Fub else [SINIFSIZ])
+    if a > 0:
+        R.append((np.hypot(Nm, V) / (0.75 * 0.6 * min(Fu, Fuc) * 0.7071 * a * 2 * l), "Boru–uç levhası kaynağı", np.hypot(Nm, V)))
+    else:
+        notlar.append(OLCUSUZ)
+    Z = np.stack([q[0] for q in R])
+    i, q = np.unravel_index(int(Z.argmax()), Z.shape)
+    oran, Fm = float(Z[i, q]), float(R[i][2][q])
+    return Baglanti(c.id, k, r["p"].split("*")[0], f"uç levhası, {2 * n}M{dc:g}", oran, R[i][1], s.birlesim[q][0] + (" (E×D)" if s.birlesim[q][2] and s.deprem else ""),
+                    (Fm if Nt[q] >= Nc[q] else -Fm) / 1e3, Fm / max(oran, 1e-9) / 1e3, notlar, tuple(o))
+
+
 def _bir(M, h, s, c, k, e, B, N, eN, capraz, lam=0.0):
     p1, b0, p2, b1, T, d, o = _uc(M, h, c, k, B)
     Fy = celik.akma(c.malzeme, e.k.tw)
     if not Fy:
         raise _Atla("çubuk malzemesi tanınmıyor")
     Fu = _FU.get(celik.akma(c.malzeme, 10), 360.0)
-    Nt, Nc = np.maximum(N + eN, 0), np.maximum(eN - N, 0)
-    if capraz:                                               # TBDY 9.7.5: caprazin olasi cekme ve basinc dayanimi yeter
-        ust = RY * Fy * e.k.A
-        bas = min(ust, 1.14 * celik._fcr(math.pi**2 * E / lam**2, RY * Fy) * e.k.A) if lam > 1 else ust
-        Nt, Nc = np.minimum(Nt, np.maximum(ust, N)), np.minimum(Nc, np.maximum(1.1 * bas, -N))
+    Nt, Nc = _talep(c, e, N, eN, capraz, lam)
     Nm = np.maximum(Nt, Nc)
     R, notlar, W = [], [], _kaynak(h)
 

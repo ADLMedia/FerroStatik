@@ -15,6 +15,7 @@ Bu dosya **FerroStatik** projesindeki önemli değişiklikleri [Keep a Changelog
 - **Z aşık kontrolü:** Kaplamanın tuttuğu dudaklı Z profiller TS EN 1993-1-3 10.1 ile hesaplanır ve 3B görünümde çizilir. Profil denemede `Z200x70x20x2` yazılabilir.
 - **İnce C profilin ataleti:** Tekla vermediğinde dudak dahil kesitten hesaplanır; sehimler buna göre değişir.
 - **Guse levhası kontrolü:** Çapraz, boru, köşebent ve U profil uçlarında levha, çubuk ucu ve kaynaklar hesaplanır (ÇYTHYE 7.1.3, 13.2, 13.4; TBDY 9.7.5). Bir parçaya değen ama modelde kaynağı olmayan guse kenarları bildirilir.
+- **Boru uç levhası:** Kutu profilin ucuna dik kaynaklı, iki yanından cıvatalı levhada levha eğilmesi, kaldırma etkisiyle cıvata, boru cidarı ve kaynak kontrol edilir (TS EN 1993-1-8 T parçası).
 - **Kolon ayağı kontrolü:** Taban plakası, ankraj ve beton (ÇYTHYE 13.7–13.8, TS EN 1992-4) iki yönlü momentle hesaplanır; deprem D ile büyütülür. Zemin bilgisi girilirse gereken kare temel boyutu bulunur. Levha eğilmesi SCI P398 Örnek E.1 ile sınandı.
 - **Alın levhası kontrolü:** Moment aktaran cıvatalı uçlarda cıvata, levha, kolon başlığı ve gövdesi, başlık kaynağı hesaplanır (TS EN 1993-1-8 T parçası, ÇYTHYE Bölüm 13). Çekme bölgesi SCI P398 Örnek C.1 ile sınandı.
 - **Profil deneme:** Çubuğa veya sonuç satırına çift tıklanınca aday profiller tahmini doluluk, sehim ve ağırlık farkıyla listelenir. Seçilen profil hesapta değişir ve analiz yenilenir; Tekla modeli değişmez.
