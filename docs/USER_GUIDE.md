@@ -73,9 +73,17 @@ Yükler bölümünde cıvata sınıfı seçilirse **Alın levhası** sekmesi mom
 - Kolon gövdesine veya kutu kolona bağlanan uçlara bakılmaz; sayıları tablonun altında yazar.
 - TBDY 9.4.2.1'in kirişten güçlü birleşim şartı orana katılmaz; tutmayan birleşim sayısı tablonun altında yazar.
 
-## 8. Hesaba katılmayanlar
+## 8. Kolon ayağı ve temel
+Yükler bölümünde **Beton sınıfı** seçilirse her kolonun taban plakası ve ankrajı kontrol edilir.
+- **Ankraj çeliği** projedeki sınıftır (8.8, 10.9 gibi). Seçilmezse Tekla'daki malzeme kullanılır; Tekla'da çoğu zaman gerçek ankraj sınıfı yazmaz.
+- **Beton ayak X ve Y** kenar uzaklığını belirler. Boşsa modeldeki beton parça kullanılır; o da yoksa kenar etkisine bakılmaz ve bu belirtilir.
+- **Donatısız beton** 1'i aşarsa ankraj kuvvetini ayak donatısı taşımalıdır. Gereken donatı alanı parça bilgisinde yazar; mevcut donatı kontrol edilmez.
+- **Zemin dayanımı, temel kalınlığı ve derinliği** birlikte girilirse gereken kare temel boyutu çıkar. Bağ kirişi ve komşu temel hesaba katılmaz.
+- Aynı değerler bütün kolonlara uygulanır.
+
+## 9. Hesaba katılmayanlar
 - Alın levhası başlık kaynağı dışındaki kaynaklar, mafsallı uçların ve çaprazların levhaları
-- Taban plakaları, ankrajlar ve temeller
+- Temel ve ayak donatısı, bağ kirişleri, zemin oturması; I ve kutu dışındaki kolonların ayakları
 - TBDY Bölüm 9'un enkesit, ek ve birleşim detayı kuralları
 - Soğuk şekillendirilmiş Z profillerin kesit kontrolü; C profilde mesnette gövde ezilmesi ve soğuk şekillendirme dayanım artışı
 - Sürekli veya rijit uçlu kirişlerde kompozit çalışma, betonun sünmesi ve çatı kaplamasının diyafram etkisi
@@ -84,7 +92,7 @@ Yükler bölümünde cıvata sınıfı seçilirse **Alın levhası** sekmesi mom
 - Çatı ve cephe kenar şeritlerindeki yüksek rüzgâr emmesi; kaplamanın kuşakları yandan tutması
 - Yalnız çekmeye çalışan çaprazlar, seçenek işaretlenmezse basınçta da çalışır kabul edilir; ilgili çubukta uyarı yazılır. SAP2000 dosyasında çaprazlar her zaman iki yönde çalışır
 
-## 9. Paylaşma ve SAP2000
+## 10. Paylaşma ve SAP2000
 - **Dosyaya kaydet** tek bir `.fstatik` dosyası üretir. Dosyada bilgisayar yolları yer almaz, ancak modelin kendisi yer alır.
 - **SAP2000'e aktar** `.s2k` dosyası yazar. Deprem yükü bu dosyada yoktur.
 

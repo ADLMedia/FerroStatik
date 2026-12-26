@@ -100,6 +100,41 @@ def alin(L, say, M, sinif):
     return t
 
 
+def taban(L, say, M, y):
+    t = Tablo("Kolon ayağı", ["Kolon", "Profil", "Taban plakası", "Ankraj", "Oran", "Belirleyen", "Birleşim", "N kN", "M kNm", "V kN", "Ankraj çekmesi kN", "Donatısız beton", "Kare temel m", "Adet"])
+    if not (y or {}).get("fck"):
+        t.not_ = "Beton sınıfı seçilmedi. Yükler bölümünden seçip yeniden analiz edin."
+        return t
+    g = {}
+    for x in L:
+        c = M.cubuklar[x.cubuk]
+        g.setdefault((c.ad or "Adsız", c.profil, x.levha, x.ankraj), []).append((x.oran, x.cubuk, x))
+    for k, v in g.items():
+        o, i, x = max(v, key=lambda q: q[0])
+        b = max((q[2] for q in v), key=lambda q: q.koni or 0)
+        te = max((q[2].temel or 0 for q in v))
+        t.satir.append((o, i, [*k, yaz(o), x.neden, x.yuk, yaz(x.N, 0), yaz(x.M, 0), yaz(x.V, 0), yaz(max(q[2].T for q in v), 0),
+                               "–" if b.koni is None else yaz(b.koni) + (f" ({b.beton})" if b.beton else ""), "" if not te else "8'den büyük" if te == float("inf") else yaz(te), _adet(v)]))
+    t.satir.sort(key=lambda q: -q[0])
+    t.not_ = "Ankraj ve levha Çelik Yapılar Yönetmeliği 13.7 ve 13.8, levhanın eğilmesi akma çizgileriyle, beton TS EN 1992-4 (çatlaklı). Deprem, ayakta D ile büyütülür (TBDY 9.12). "
+    en = max(L, key=lambda x: x.oran, default=None)
+    if en and en.oran > 1 and 0 < en.olagan < 0.98 * en.oran:
+        t.not_ += f"En büyük oran D ile büyütülmeden {yaz(en.olagan)} olur. "
+    t.not_ += "“Donatısız beton” 1'i aşarsa ankraj kuvvetini ayak donatısı taşımalıdır; donatı kontrol edilmez. Ayak berkitmeleri rijit kabul edilir."
+    if any(x.temel for x in L):
+        t.not_ += " Temel boyutu, bağ kirişi olmayan kare tekil temel içindir; deprem 0,6·D ile büyütülür (TBDY 4.10.3.1)."
+        z = max((x.zimba or 0 for x in L), default=0)
+        t.not_ += f" En büyük zımbalama oranı {yaz(z)}."
+    for n in dict.fromkeys(n for x in L for n in x.notlar if not n.startswith("ÇYTHYE")):
+        t.not_ += " " + n
+    k = sorted({n.split(":")[0] if ":" in n else n for x in L for n in x.notlar if n.startswith("ÇYTHYE")})
+    if k:
+        t.not_ += f" ÇYTHYE 13.8'in çap, gömme veya kenar şartını tutmayan ayak: {sum(any(n.startswith('ÇYTHYE') for n in x.notlar) for x in L)} (parça bilgisinde yazar)."
+    if say:
+        t.not_ += " Bakılmayan ayaklar: " + "; ".join(f"{k} ({n})" for k, n in say.items()) + "."
+    return t
+
+
 def otele(s, M):
     t = Tablo("Kat ötelemesi", ["Kolon", "Profil", "Yük", "Kolon parçası m", "Öteleme mm", "Etkin oran", "Sınır (bitişik / esnek)", "Durum"])
     d = s.deprem
@@ -123,9 +158,9 @@ def otele(s, M):
     return t
 
 
-def tablolar(p, s, T, S, civ, bir=None):
+def tablolar(p, s, T, S, civ, bir=None, tab=None):
     M = p.model
-    return [kesit(T, M), sehim(S, M), civata(*civ, M, p.yukler["civata"].get("sinif"), p.yukler["civata"].get("dis_disarida")), *([alin(*bir, M, p.yukler["civata"].get("sinif"))] if bir else []), otele(s, M)]
+    return [kesit(T, M), sehim(S, M), civata(*civ, M, p.yukler["civata"].get("sinif"), p.yukler["civata"].get("dis_disarida")), *([alin(*bir, M, p.yukler["civata"].get("sinif"))] if bir else []), *([taban(*tab, M, p.yukler.get("taban"))] if tab else []), otele(s, M)]
 
 
 def mesnet(s, M):

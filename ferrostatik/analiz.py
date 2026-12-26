@@ -31,7 +31,8 @@ class Eksik(ValueError):
 def bos_yuk():
     return {"cati": {"g": None, "s": None, "qr": None, "tutulu": False, "panel": False}, "kat": {}, "ruzgar": {"var": True, "vb": None, "arazi": None, "cephe": {}, "cpe": None},
             "deprem": {"var": True, "ss": None, "s1": None, "zemin": None, "Rx": None, "Ry": None, "Dx": None, "Dy": None, "I": None, "n": None, "ss3": None, "s13": None},
-            "civata": {"sinif": None, "dis_disarida": False}, "ek": []}
+            "civata": {"sinif": None, "dis_disarida": False}, "ek": [],
+            "taban": {"fck": None, "celik": None, "ayak_x": None, "ayak_y": None, "harc": None, "qt": None, "t": None, "derin": None}}
 
 
 def eksikler(y, B):
@@ -414,7 +415,7 @@ def analiz(M, h, y, ilerle=lambda s: None, B=None) -> Sonuc:
     s.varsayim += [f"{n} parça (hazır merdiven vb.) hesaba girmedi; ağırlıkları ve taşıdıkları yük elle eklenmeli."] * bool(n)
     n = len(M.haric) - n
     s.varsayim += [f"{n} kaplama paneli çubuk sayılmadı; ağırlıkları “Kaplama ağırlığı” kutusuna girilen değerle hesaba girer."] * bool(n)
-    s.varsayim += ["Kaynaklar, levhalar, moment aktaran alın levhaları, taban plakası, ankraj ve temel kontrol edilmiyor. TBDY Bölüm 9'dan yalnız kolonların D ile büyütülmüş eksenel kuvveti ve cıvata kuvvetleri kullanılıyor; enkesit sınırları, ek ve birleşim detayı kuralları kontrol edilmiyor."]
+    s.varsayim += ["Alın levhası, taban plakası ve ankraj, cıvata ve beton sınıfı seçilirse kontrol edilir; diğer levha ve kaynaklar ile temel donatısı kontrol edilmiyor. TBDY Bölüm 9'dan yalnız kolonların D ile büyütülmüş eksenel kuvveti ve cıvata kuvvetleri kullanılıyor; enkesit sınırları, ek ve birleşim detayı kuralları kontrol edilmiyor."]
     return s
 
 

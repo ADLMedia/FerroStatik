@@ -19,6 +19,7 @@ Tekla ──StatikBridge.exe──> model.jsonl ──> model/ ──> loads/ + 
 | `ferrostatik/kompozit.py` | Composite floor beams with shear studs. |
 | `ferrostatik/sehim.py` | Vertical deflection checks. |
 | `ferrostatik/birlesim.py`, `codes/tparca.py` | Moment end plates: geometry from the model, equivalent T-stub resistances. |
+| `ferrostatik/taban.py`, `codes/ankraj.py` | Column bases: plastic equilibrium, plate yield lines, concrete failure modes, footing size. |
 | `ferrostatik/civata.py` | Bolt checks at pinned member ends. |
 | `ferrostatik/kapasite.py` | Largest live load a floor can carry. |
 | `ferrostatik/afad.py` | SS and S1 from the AFAD hazard map: by coordinates or from a downloaded PDF report. |
