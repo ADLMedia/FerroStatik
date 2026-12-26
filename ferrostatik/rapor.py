@@ -71,9 +71,32 @@ def civata(L, say, M, sinif, dis_disarida=False):
         t.satir.append((o, i, [*k, yaz(o), x.neden, x.birlesim, yaz(x.N, 1), yaz(x.V, 1), yaz(x.dayanim, 1), _adet(v)]))
     t.satir.sort(key=lambda q: -q[0])
     t.not_ = (f"Sınıf {sinif}, cıvata dişinin kesme düzleminin {'dışında' if dis_disarida and sinif in ('8.8', '10.9') else 'içinde'} olduğu kabul edildi. Depremde kuvvet D katıyla alındı (TBDY 9.7.2). Yalnız mafsallı uçlar kontrol edilir: {say['rijit']} moment aktaran uç ile "
-              f"{say['bakilmayan']} uca (aşık, karışık bağlantı) bakılmadı. Levha, kaynak ve kaldırma (prying) etkisi dahil değil.")
+              f"{say['bakilmayan']} uca (aşık, karışık bağlantı) bakılmadı. Moment aktaran uçlar “Alın levhası” tablosundadır. Bu tabloda levha, kaynak ve kaldırma (prying) etkisi dahil değil.")
     if sinif not in ("8.8", "10.9"):
         t.not_ += " TBDY 9.2.3.2, deprem yükü alan elemanların birleşimlerinde 8.8 veya 10.9 cıvata ister."
+    return t
+
+
+def alin(L, say, M, sinif):
+    t = Tablo("Alın levhası", ["Parça", "Profil", "Bağlandığı", "Levha", "Cıvata", "Oran", "Belirleyen", "Birleşim", "M kNm", "Dayanım kNm", "V kN", "Uç sayısı"])
+    if not sinif:
+        t.not_ = "Cıvata sınıfı seçilmedi. Yükler bölümünden seçip yeniden analiz edin."
+        return t
+    g = {}
+    for x in L:
+        c = M.cubuklar[x.cubuk]
+        g.setdefault((c.ad or "Adsız", c.profil, M.cubuklar[x.karsi].profil, x.levha, x.civata), []).append((x.oran, x.cubuk, x))
+    for k, v in g.items():
+        o, i, x = max(v, key=lambda q: q[0])
+        t.satir.append((o, i, [*k, yaz(o), x.neden, x.yuk, yaz(x.M, 1), yaz(x.Md, 1), yaz(x.V, 1), _adet(v)]))
+    t.satir.sort(key=lambda q: -q[0])
+    zayif = sum(x.Md < x.Mp for x in L if M.cubuklar[x.karsi].tur == "kolon")
+    t.not_ = (f"Sınıf {sinif}. Çekme bölgesi TS EN 1993-1-8 (T parçası, kaldırma etkisi dahil), diğerleri Çelik Yapılar Yönetmeliği 13. Kaynak ölçüsü dikiş ayağı sayıldı; kaynak dolgusu ana metal kadar dayanımlı alındı. "
+              "Kolon gövdesine ek levha varsa sayılmadı.")
+    if zayif:
+        t.not_ += (f" TBDY 9.4.2.1, deprem çerçevesinde birleşimin kirişin olası plastik momentini (Ry, Cpr ile) taşımasını ister; {zayif} kolon birleşimi bu değerin altında. Bu kural orana katılmadı, statik sorumlusu değerlendirmeli.")
+    if say:
+        t.not_ += " Bakılmayan uçlar: " + "; ".join(f"{k} ({n})" for k, n in sorted(say.items(), key=lambda q: -q[1])) + "."
     return t
 
 
@@ -100,9 +123,9 @@ def otele(s, M):
     return t
 
 
-def tablolar(p, s, T, S, civ):
+def tablolar(p, s, T, S, civ, bir=None):
     M = p.model
-    return [kesit(T, M), sehim(S, M), civata(*civ, M, p.yukler["civata"].get("sinif"), p.yukler["civata"].get("dis_disarida")), otele(s, M)]
+    return [kesit(T, M), sehim(S, M), civata(*civ, M, p.yukler["civata"].get("sinif"), p.yukler["civata"].get("dis_disarida")), *([alin(*bir, M, p.yukler["civata"].get("sinif"))] if bir else []), otele(s, M)]
 
 
 def mesnet(s, M):

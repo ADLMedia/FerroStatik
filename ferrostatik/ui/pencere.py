@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QComb
 from .. import __version__
 from .. import analiz as an
 from .. import afad, kapasite, rapor
+from ..birlesim import birlesimler
 from ..civata import civatalar
 from ..export import s2k
 from ..solver.cerceve import Oynak, modelden
@@ -569,7 +570,7 @@ class Pencere(QMainWindow):
         def is_():
             try:
                 s = an.analiz(p.model, p.ham, y, B=p.bolgeler)
-                return s, tahkik(p.model, p.ham, s, p.kararlar["boy"]) if s.t2 else {}, sehimler(p.model, p.ham, s), civatalar(p.model, p.ham, s, y["civata"].get("sinif"), y["civata"].get("dis_disarida"))
+                return s, tahkik(p.model, p.ham, s, p.kararlar["boy"]) if s.t2 else {}, sehimler(p.model, p.ham, s), civatalar(p.model, p.ham, s, y["civata"].get("sinif"), y["civata"].get("dis_disarida")), birlesimler(p.model, p.ham, s, y["civata"].get("sinif"), y["civata"].get("dis_disarida"))
             except Oynak as x:
                 return x
 
@@ -586,11 +587,11 @@ class Pencere(QMainWindow):
             if p is not self.proje or y != json.loads(json.dumps(p.yukler)):
                 self.statusBar().showMessage("Analiz sırasında yük değişti; yeniden “Analiz et”e basın.", 8000)
                 return
-            s, T, S, civ = s
+            s, T, S, civ, bir = s
             self.sonuc = s
             self.sonuclar.kur(s, p)
-            self.civ = civ
-            self.sonuclar.ek_kur(rapor.tablolar(p, s, T, S, civ), S, civ[0])
+            self.civ, self.bir = civ, bir
+            self.sonuclar.ek_kur(rapor.tablolar(p, s, T, S, civ, bir), S, civ[0], bir[0])
             self.a_zor.setChecked(True)
             self._tahkik(T)
             for a in (self.a_sap, self.a_pdf, self.a_csv):
@@ -733,7 +734,7 @@ class Pencere(QMainWindow):
 
     def _tablolar(self):
         s, p, q = self.sonuc, self.proje, self.sonuclar
-        return [*rapor.tablolar(p, s, q.T, q.S, self.civ), rapor.mesnet(s, p.model)]
+        return [*rapor.tablolar(p, s, q.T, q.S, self.civ, self.bir), rapor.mesnet(s, p.model)]
 
     def _kaydet_yeri(self, baslik, ek, tur):
         return QFileDialog.getSaveFileName(self, baslik, str(_masaustu() / (self.proje.ham.info["name"].removesuffix(".db1") + ek)), tur)[0]

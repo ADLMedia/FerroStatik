@@ -380,7 +380,7 @@ class SonucPaneli(QWidget):
         self.kesit = _tablo(["Parça", "Profil", "Doluluk", "Belirleyen", "Birleşim", "Narinlik λ", "Eksenel kN", "My kNm", "Mz kNm", "Adet"])
         self.sekme.addTab(self.kesit, "Kesit kontrolü")
         self.ek_tablo = {}
-        for ad in ("Sehim", "Cıvata", "Kat ötelemesi"):
+        for ad in ("Sehim", "Cıvata", "Alın levhası", "Kat ötelemesi"):
             w = QWidget()
             g = QVBoxLayout(w)
             g.setContentsMargins(0, 0, 0, 0)
@@ -410,7 +410,7 @@ class SonucPaneli(QWidget):
         for t, n in self.ek_tablo.values():
             t.setRowCount(0)
             n.clear()
-        self.S, self.civ = {}, []
+        self.S, self.civ, self.bir = {}, [], []
         self.setEnabled(False)
         if metin:
             self.ozet.setText(metin)
@@ -496,9 +496,9 @@ class SonucPaneli(QWidget):
         self.ozet.setText(self._ozet(s, M))
         self.sekme.setCurrentIndex(0)
 
-    def ek_kur(self, L, S, civ):
+    def ek_kur(self, L, S, civ, bir=()):
         """Sehim, civata ve oteleme sekmeleri; L: rapor.Tablo listesi."""
-        self.S, self.civ = S, civ
+        self.S, self.civ, self.bir = S, civ, bir
         for q in L:
             if q.ad not in self.ek_tablo:
                 continue
@@ -621,6 +621,9 @@ class SonucPaneli(QWidget):
         for q in self.civ:
             if q.cubuk == i:
                 on += f"<br><b>Cıvata {q.uc + 1}. uç: {yaz(q.oran)}</b> – {q.adet}M{q.cap:.0f}, {q.neden.lower()}"
+        for q in self.bir:
+            if q.cubuk == i:
+                on += f"<br><b>Alın levhası {q.uc + 1}. uç: {yaz(q.oran)}</b> – {q.civata}, {q.neden[0].lower() + q.neden[1:]}, dayanım {yaz(q.Md, 0)} kNm" + "".join(f"<br>⚠ {n}" for n in q.notlar if "kaynağa" in n)
         ad = {"cekme": ("Çekme", "kN"), "basinc": ("Basınç", "kN"), "V": ("Kesme", "kN"), "My": ("Moment My", "kNm"), "Mz": ("Moment Mz", "kNm")}
         return on + "<br><br><b>En büyük kuvvetler</b><br>" + "<br>".join(f"{ad[a][0]}: {yaz(v, 1)} {ad[a][1]}  <span style='color:#8793a5'>{b}</span>" for a, (v, b) in z.items() if v >= 0.05)
 

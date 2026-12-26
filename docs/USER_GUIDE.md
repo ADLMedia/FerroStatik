@@ -66,8 +66,15 @@ Sonuç satırına veya 3B'de çubuğa çift tıklayın ya da **Profili değişti
 - **Tekla'daki profile dön** değişikliği geri alır. Tekla modeli hiçbir durumda değişmez; değiştirilen profiller Özet'te ve raporda yazar.
 - Eksenler ve birleşimler eski profildeki yerinde kalır. Birleşimler yeni profile göre ayrıca düzenlenmelidir.
 
-## 7. Hesaba katılmayanlar
-- Kaynaklar, levhalar, moment aktaran alın levhaları ve cıvatada kaldırma (prying) etkisi
+## 7. Alın levhası
+Yükler bölümünde cıvata sınıfı seçilirse **Alın levhası** sekmesi moment aktaran kiriş ve makas uçlarını listeler.
+- Levha, cıvata, guse, berkitme, arka levha ve kaynak ölçüleri Tekla modelinden okunur. Ölçüsü yazılmamış kaynağa bakılmaz ve bu belirtilir.
+- **Kolon gövdesi kaymada** belirleyiciyse kolon gövdesi ek levha ya da çapraz berkitme isteyebilir. Modeldeki gövde ek levhaları hesaba katılmaz.
+- Kolon gövdesine veya kutu kolona bağlanan uçlara bakılmaz; sayıları tablonun altında yazar.
+- TBDY 9.4.2.1'in kirişten güçlü birleşim şartı orana katılmaz; tutmayan birleşim sayısı tablonun altında yazar.
+
+## 8. Hesaba katılmayanlar
+- Alın levhası başlık kaynağı dışındaki kaynaklar, mafsallı uçların ve çaprazların levhaları
 - Taban plakaları, ankrajlar ve temeller
 - TBDY Bölüm 9'un enkesit, ek ve birleşim detayı kuralları
 - Soğuk şekillendirilmiş Z profillerin kesit kontrolü; C profilde mesnette gövde ezilmesi ve soğuk şekillendirme dayanım artışı
@@ -77,7 +84,7 @@ Sonuç satırına veya 3B'de çubuğa çift tıklayın ya da **Profili değişti
 - Çatı ve cephe kenar şeritlerindeki yüksek rüzgâr emmesi; kaplamanın kuşakları yandan tutması
 - Yalnız çekmeye çalışan çaprazlar, seçenek işaretlenmezse basınçta da çalışır kabul edilir; ilgili çubukta uyarı yazılır. SAP2000 dosyasında çaprazlar her zaman iki yönde çalışır
 
-## 8. Paylaşma ve SAP2000
+## 9. Paylaşma ve SAP2000
 - **Dosyaya kaydet** tek bir `.fstatik` dosyası üretir. Dosyada bilgisayar yolları yer almaz, ancak modelin kendisi yer alır.
 - **SAP2000'e aktar** `.s2k` dosyası yazar. Deprem yükü bu dosyada yoktur.
 

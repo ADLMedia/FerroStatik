@@ -67,6 +67,7 @@ flowchart LR
 | **Analysis** | 3D frame solver, LRFD load combinations, rigid floor diaphragms, optional tension-only X-braces. Loads and reactions are compared on every run; if they do not balance, no results are shown. |
 | **Member checks** | Tension, flexural and torsional buckling, bending with lateral-torsional buckling, shear and combined forces to the Turkish steel code (ÇYTHYE, LRFD), using the direct analysis method with reduced stiffness and notional loads. Buckling lengths are found from the model and can be overridden. Cold-formed lipped C sections are checked to EN 1993-1-3, including purlins restrained by sheeting. |
 | **Section trials** | Double-click a member to list alternative sections with estimated utilisation, deflection and weight change, then re-run the analysis. The Tekla model stays unchanged. |
+| **Moment end plates** | Bolts with prying, end plate, column flange and web, panel zone and flange welds (EN 1993-1-8 T-stub, Turkish steel code). |
 | **Composite beams** | Optional shear-stud design of simply supported floor beams: partial interaction, detailing rules and the bare-steel construction stage. |
 | **Serviceability** | Vertical deflection limits, seismic storey drift (TBDY 4.9.1) and wind sway for information. |
 | **Bolts** | Shear, bearing, tension and net-section rupture at pinned member ends for a user-selected bolt class, with overstrength-amplified seismic forces. |
@@ -95,7 +96,7 @@ flowchart LR
 
 ## Scope and Limits
 
-Not checked yet: welds, connection plates, moment end plates, base plates, anchors, footings and the TBDY Chapter 9 detailing rules. Cold-formed Z sections are analysed but reported as "not checked". Haunches are included in the analysis and checks. Bolt holes in bending flanges, member torsion and roof diaphragm action are not taken into account. The seismic load case is not included in the SAP2000 export. The full list is in the [User Guide](docs/USER_GUIDE.md).
+Not checked yet: other welds and connection plates, base plates, anchors, footings and the TBDY Chapter 9 detailing rules. Cold-formed Z sections are analysed but reported as "not checked". Haunches are included in the analysis and checks. Bolt holes in bending flanges, member torsion and roof diaphragm action are not taken into account. The seismic load case is not included in the SAP2000 export. The full list is in the [User Guide](docs/USER_GUIDE.md).
 
 ---
 
