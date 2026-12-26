@@ -31,19 +31,28 @@ class Ekran(unittest.TestCase):
                 QCoreApplication.processEvents()
                 time.sleep(0.01)
             self.assertIsNotNone(w.sonuc)
+            boylar = lambda: [(q.width(), q.height()) for q in (w, w.sahne, w.dok_sonuc)]
+            w.dok_sonuc.raise_()
+            QCoreApplication.processEvents()
+            boy = boylar()
             for q in (w.sonuclar.kesit, w.sonuclar.cubuk, w.sonuclar.mesnet):
                 w.sonuclar.sekme.setCurrentWidget(q)
                 w.sahne.sigdir()
-                uzak = w.sahne.uzak
+                uzak, hedef = w.sahne.uzak, w.sahne.hedef.tolist()
                 q.cellClicked.emit(0, 0)
                 self.assertEqual(w.sahne.secim, {q.item(0, 0).data(Qt.ItemDataRole.UserRole)})
                 self.assertTrue(w.secili)
-                self.assertEqual(w.sahne.uzak, uzak)         # butun model ekranda: kamera yerinde kalir
+                self.assertEqual((w.sahne.uzak, w.sahne.hedef.tolist()), (uzak, hedef))   # kamera yerinde kalir
                 for _ in range(4):
                     QCoreApplication.processEvents()
-                self.assertEqual((w.width(), w.height()), (1280, 720))
-            w.sahne.uzak = 1000.0                            # cok yakin: parcaya gidilir
+                self.assertEqual(boylar(), boy)
+            w.sahne.uzak = 1000.0                            # parca ekran disinda: kayar ama yakinlik degismez
+            w.sahne.hedef = w.sahne.hedef + 1e5
+            uzakta = w.sahne.hedef.tolist()
             q.cellClicked.emit(0, 0)
+            self.assertEqual(w.sahne.uzak, 1000.0)
+            self.assertNotEqual(w.sahne.hedef.tolist(), uzakta)
+            w.a_yaklas.trigger()
             self.assertGreater(w.sahne.uzak, 1000.0)
             b = w.analiz_dugme
             self.assertTrue(b.isVisible() and b.x() + b.width() <= w.width())

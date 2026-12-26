@@ -35,7 +35,7 @@ Bu dosya **FerroStatik** projesindeki önemli değişiklikleri [Keep a Changelog
 - **PDF rapor** ve sonuç tablolarının Excel'e aktarımı.
 
 ### Düzeltmeler (Fixed)
-- Sonuç satırına tıklayınca pencere büyüyüp ekrandan taşmıyor; parça zaten görünüyorsa 3B görünüm yerinde kalıyor.
+- Sonuç satırına tıklayınca pencere büyüyüp ekrandan taşmıyor; 3B görünümün yakınlığı ve açısı da değişmiyor. Parçaya gitmek için “Seçilene yaklaş” düğmesi eklendi.
 - **Mod sayısı:** Deprem hesabı 40 modda duruyor, bazı iç kuvvetler %7'ye kadar sapıyordu. Artık en az 120 mod kullanılır.
 - **Kat diyaframı:** Döşeme, kolon düğümü yerine kendi düğümünün yüksekliğinden bağlanır.
 - Guseli modelde SAP2000'e aktarma hata verip duruyordu.

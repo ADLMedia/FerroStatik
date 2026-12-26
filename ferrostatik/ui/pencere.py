@@ -112,6 +112,9 @@ class Pencere(QMainWindow):
         for ad, y, p in (("3B", -60, 22), ("Üst", -90, 89.9), ("Ön", -90, 0), ("Yan", 0, 0)):
             t.addAction(ad, lambda y=y, p=p: self.sahne.bak(y, p))
         t.addAction("Sığdır", self.sahne.sigdir)
+        self.a_yaklas = t.addAction("Seçilene yaklaş", self.sahne.yaklas)
+        self.a_yaklas.setToolTip("Seçili parçayı ya da bakılacak yeri büyütür. Geri dönmek için “Sığdır”.")
+        self.a_yaklas.setEnabled(False)
         t.addSeparator()
         self.a_grid = t.addAction("Zemin gridi", self._grid)
         self.a_grid.setCheckable(True)
@@ -436,6 +439,7 @@ class Pencere(QMainWindow):
 
     def _bilgi(self, i):
         self.a_sec.setEnabled(bool(i and self.oturum))
+        self.a_yaklas.setEnabled(bool(i))
         self.secili = i
         self.form.hide()
         self.yuk_ekle.hide()
@@ -541,8 +545,10 @@ class Pencere(QMainWindow):
         if k == 3:
             return
         s = self._sorunlar[r]
-        self.sahne.sec(s.parcalar, True, s.yer if len(s.parcalar) == 1 else None)
+        self.sahne.sec(s.parcalar, False, s.yer if len(s.parcalar) == 1 else None)
+        self.sahne.ortala()
         self._bilgi(s.parcalar[0] if s.parcalar else "")
+        self.a_yaklas.setEnabled(True)
 
     def sorun_tamam(self, h):
         if h.column() == 3 and self.proje:
@@ -766,7 +772,8 @@ class Pencere(QMainWindow):
 
     def sonuc_git(self, i):
         if i:
-            self.sahne.sec([i], True)
+            self.sahne.sec([i])
+            self.sahne.ortala()
             self._bilgi(i)
             self.dok_parca.raise_()
 
